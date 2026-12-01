@@ -76,7 +76,7 @@ export function SiteHeader() {
           className="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#173D30] rounded-sm shrink-0"
           aria-label="LibraGems Homepage"
         >
-          <GemstoneEmblem className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 transition-transform duration-300 group-hover:scale-105" />
+          <GemstoneEmblem className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
           <div className="flex flex-col">
             <div className="flex items-center gap-1 sm:gap-1.5">
               <span className="font-heading text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-[#173D30] transition-colors group-hover:text-[#214B3B]">
@@ -165,7 +165,7 @@ export function SiteHeader() {
               {/* Drawer Header */}
               <div className="flex items-center justify-between border-b border-[#E5E3D9] pb-4">
                 <div className="flex items-center gap-2">
-                  <GemstoneEmblem className="h-6 w-6 shrink-0" />
+                  <GemstoneEmblem className="h-7 w-7 shrink-0" />
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-heading text-xl font-bold text-[#173D30]">LibraGems</span>
