@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  BRAND_ALTERNATE_NAMES,
   createOrganizationSchema,
+  createLocalBusinessSchema,
   createWebSiteSchema,
   createBreadcrumbSchema,
   createGemstoneProductSchema,
@@ -12,14 +14,34 @@ import { INSIGHT_ARTICLES } from "@/data/insights";
 
 describe("Schema.org / JSON-LD Structured Data Generators", () => {
   describe("createOrganizationSchema()", () => {
-    it("generates verified B2B Organization schema without unverified claims", () => {
+    it("generates verified B2B Organization schema with multi-spelling alternateName variants", () => {
       const schema = createOrganizationSchema();
 
       expect(schema["@context"]).toBe("https://schema.org");
       expect(schema["@type"]).toBe("Organization");
+      expect(schema["@id"]).toBe("https://libragems1.com/#organization");
       expect(schema.name).toBe("Libra Gems & Trading Co., Ltd.");
-      expect(schema.alternateName).toBe("LibraGems");
+      expect(schema.legalName).toBe("Libra Gems & Trading Co., Ltd.");
+      expect(schema.alternateName).toEqual(
+        expect.arrayContaining([
+          "LibraGems",
+          "Libra Gems",
+          "Libra Gems & Trading Co.",
+          "Libra Gem",
+          "LibraGem",
+          "Libra Gemstones",
+          "LibraGems Bangkok",
+          "LibraGems1",
+        ])
+      );
+      expect(schema.alternateName.length).toBe(BRAND_ALTERNATE_NAMES.length);
       expect(schema.url).toBe("https://libragems1.com");
+      expect(schema.logo).toEqual({
+        "@type": "ImageObject",
+        url: "https://libragems1.com/images/branding/real-gem-icon.png",
+        width: 512,
+        height: 512,
+      });
       expect(schema.address).toEqual({
         "@type": "PostalAddress",
         streetAddress: "Charoen Krung Road, Bang Rak",
@@ -42,14 +64,44 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
     });
   });
 
+  describe("createLocalBusinessSchema()", () => {
+    it("generates LocalBusiness & WholesaleStore schema linked to Organization with spelling aliases", () => {
+      const schema = createLocalBusinessSchema();
+
+      expect(schema["@context"]).toBe("https://schema.org");
+      expect(schema["@type"]).toEqual(["LocalBusiness", "WholesaleStore"]);
+      expect(schema["@id"]).toBe("https://libragems1.com/#localbusiness");
+      expect(schema.parentOrganization).toEqual({
+        "@id": "https://libragems1.com/#organization",
+      });
+      expect(schema.alternateName).toEqual(
+        expect.arrayContaining(["LibraGems", "Libra Gems", "LibraGems Bangkok", "Libra Gem"])
+      );
+      expect(schema.logo).toBe("https://libragems1.com/images/branding/real-gem-icon.png");
+    });
+  });
+
   describe("createWebSiteSchema()", () => {
-    it("generates clean WebSite schema without non-functional SearchAction", () => {
+    it("generates WebSite schema with alternateName Site Name spellings and no non-functional SearchAction", () => {
       const schema = createWebSiteSchema();
 
       expect(schema["@context"]).toBe("https://schema.org");
       expect(schema["@type"]).toBe("WebSite");
+      expect(schema["@id"]).toBe("https://libragems1.com/#website");
       expect(schema.name).toBe("LibraGems");
+      expect(schema.alternateName).toEqual(
+        expect.arrayContaining([
+          "Libra Gems",
+          "Libra Gems & Trading Co.",
+          "LibraGems Bangkok",
+          "LibraGem",
+          "Libra Gem",
+          "LibraGems1",
+        ])
+      );
       expect(schema.url).toBe("https://libragems1.com");
+      expect(schema.keywords).toContain("LibraGems");
+      expect(schema.keywords).toContain("Libra Gems");
       // SearchAction must NOT be emitted until a working search endpoint exists
       expect((schema as Record<string, unknown>).potentialAction).toBeUndefined();
     });
@@ -92,7 +144,7 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
   });
 
   describe("createGemstoneProductSchema()", () => {
-    it("generates valid B2B Product schema with gemological properties and NO fake offers", () => {
+    it("generates valid B2B Product schema with gemological properties, alternateName aliases, and NO fake offers", () => {
       const garnet = getGemstoneBySlug("hessonite-garnet");
       expect(garnet).toBeDefined();
 
@@ -103,12 +155,16 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
       expect(schema["@context"]).toBe("https://schema.org");
       expect(schema["@type"]).toBe("Product");
       expect(schema.name).toBe(garnet.name);
+      expect(schema.alternateName).toEqual(
+        expect.arrayContaining(["Rough Hessonite Garnet", "Gomed Rough", "Ceylon Hessonite"])
+      );
       expect(schema.sku).toBe(garnet.lotReference);
       expect(schema.category).toBe(garnet.form);
       expect(schema.url).toBe("https://libragems1.com/gemstones/hessonite-garnet");
       expect(schema.brand).toEqual({
         "@type": "Brand",
         name: "Libra Gems & Trading Co., Ltd.",
+        alternateName: "LibraGems",
       });
 
       // Verify physical gemological properties in additionalProperty
@@ -161,11 +217,14 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
       });
       expect(schema.publisher).toEqual({
         "@type": "Organization",
+        "@id": "https://libragems1.com/#organization",
         name: "Libra Gems & Trading Co., Ltd.",
         url: "https://libragems1.com",
         logo: {
           "@type": "ImageObject",
-          url: "https://libragems1.com/icon.svg",
+          url: "https://libragems1.com/images/branding/real-gem-icon.png",
+          width: 512,
+          height: 512,
         },
       });
     });
@@ -187,4 +246,3 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
     });
   });
 });
-

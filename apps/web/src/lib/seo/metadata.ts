@@ -10,7 +10,7 @@ export interface PageMetadataOptions {
   noIndex?: boolean;
 }
 
-const DEFAULT_OG_IMAGE = "/images/gemstones/hero-editorial-inventory.svg";
+const DEFAULT_OG_IMAGE = "/images/gemstones/hero-editorial-inventory.jpg";
 
 /**
  * Builds consistent, Google Search Central-compliant page metadata.

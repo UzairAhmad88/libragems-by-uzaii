@@ -4,6 +4,75 @@ import { Gemstone } from "@/types/gemstone";
 import { InsightArticle } from "@/types/insight";
 
 /**
+ * Shared brand name spelling variants for Google Search entity resolution & Site Names.
+ * Helps Google connect spaced, unspaced, singular/plural, and regional search queries
+ * (e.g. "LibraGems", "Libra Gems", "Libra Gem", "LibraGems Bangkok") to libragems1.com.
+ */
+export const BRAND_ALTERNATE_NAMES = [
+  "LibraGems",
+  "Libra Gems",
+  "Libra Gems & Trading Co.",
+  "Libra Gems & Trading Co., Ltd.",
+  "Libra Gems Trading",
+  "LibraGems Trading",
+  "Libra Gem",
+  "LibraGem",
+  "Libra Gemstones",
+  "LibraGems Bangkok",
+  "Libra Gems Bangkok",
+  "Libra Gems Thailand",
+  "LibraGems1",
+  "libragems1.com",
+] as const;
+
+const GEMSTONE_ALTERNATE_NAMES: Record<string, string[]> = {
+  "afghanistan-rubellite": [
+    "Afghan Rubellite",
+    "Rubellite Tourmaline",
+    "Red Tourmaline",
+    "Pink Tourmaline",
+    "Natural Cut Rubellite",
+    "Afghanistan Tourmaline",
+    "LibraGems Rubellite",
+  ],
+  "faceted-hessonite-garnet": [
+    "Faceted Hessonite",
+    "Ceylon Hessonite Garnet",
+    "Gomed Gemstone",
+    "Gomedh Stone",
+    "Grossular Garnet",
+    "Cinnamon Stone",
+    "Natural Hessonite Garnet",
+  ],
+  "wholesale-tourmaline-lot": [
+    "Wholesale Tourmaline Lot",
+    "Tourmaline & Garnet Parcel",
+    "Calibrated Gemstone Lot",
+    "Faceted Gemstone Parcel",
+    "Bangkok Wholesale Gem Lot",
+    "LibraGems Wholesale Lot",
+  ],
+  "hessonite-garnet": [
+    "Rough Hessonite Garnet",
+    "Ceylon Hessonite",
+    "Raw Hessonite",
+    "Gomed Rough",
+    "Gomedak",
+    "Grossularite Garnet Rough",
+    "Commercial Rough Hessonite",
+  ],
+  turquoise: [
+    "Natural Matrix Turquoise",
+    "Matrix Turquoise",
+    "Feroza Stone",
+    "Firoza Gemstone",
+    "Stabilized Turquoise Slabs",
+    "Turquoise Rough & Cabochon",
+    "Commercial Turquoise",
+  ],
+};
+
+/**
  * Renders a secure, minified JSON-LD script tag.
  */
 export function JsonLd({ data }: { data: Record<string, unknown> | Array<Record<string, unknown>> }) {
@@ -16,7 +85,7 @@ export function JsonLd({ data }: { data: Record<string, unknown> | Array<Record<
 /**
  * Organization Schema
  * Built exclusively on verified business information (Bangkok, Thailand jurisdiction).
- * Omits unverified street numbers, phone numbers, and fabricated founding dates.
+ * Includes alternateName array so Google Knowledge Graph unifies all brand spelling variants.
  */
 export function createOrganizationSchema() {
   const siteUrl = getSiteUrl();
@@ -24,10 +93,19 @@ export function createOrganizationSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
     name: "Libra Gems & Trading Co., Ltd.",
-    alternateName: "LibraGems",
+    legalName: "Libra Gems & Trading Co., Ltd.",
+    alternateName: [...BRAND_ALTERNATE_NAMES],
+    disambiguatingDescription:
+      "LibraGems (Libra Gems & Trading Co., Ltd.) is an international B2B gemstone wholesale house in Bang Rak, Bangkok, Thailand (libragems1.com).",
     url: siteUrl,
-    logo: `${siteUrl}/icon.svg`,
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/images/branding/real-gem-icon.png`,
+      width: 512,
+      height: 512,
+    },
     image: `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`,
     telephone: "+66 84 667 4833",
     email: "info@libragems1.com",
@@ -49,14 +127,25 @@ export function createOrganizationSchema() {
     },
     knowsAbout: [
       "Gemstone Trading",
+      "Wholesale Gemstones",
+      "Natural Gemstones",
+      "Gem Stones",
       "Rough Gemstones",
       "Mineral Specimens",
       "Cut Gemstones",
+      "Faceted Gemstones",
       "Grossular Hessonite Garnet",
+      "Hessonite Garnet",
+      "Gomed Gemstone",
+      "Cinnamon Stone",
       "Turquoise",
+      "Natural Matrix Turquoise",
+      "Feroza Stone",
       "Rubellite Tourmaline",
+      "Afghanistan Rubellite",
       "CIBJO Treatment Standards",
       "Lapidary Yield Science",
+      "Bangkok Gemstone Wholesale",
     ],
   };
 }
@@ -71,16 +160,30 @@ export function createLocalBusinessSchema() {
   return {
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "WholesaleStore"],
+    "@id": `${siteUrl}/#localbusiness`,
+    parentOrganization: {
+      "@id": `${siteUrl}/#organization`,
+    },
     name: "Libra Gems & Trading Co., Ltd.",
-    alternateName: "Libra Gems Bangkok Trading Desk",
+    alternateName: [
+      "Libra Gems Bangkok Trading Desk",
+      "LibraGems",
+      "Libra Gems",
+      "LibraGems Bangkok",
+      "Libra Gems Thailand",
+      "Libra Gems & Trading Co.",
+      "Libra Gem",
+      "LibraGem",
+    ],
     url: siteUrl,
-    logo: `${siteUrl}/icon.svg`,
+    logo: `${siteUrl}/images/branding/real-gem-icon.png`,
     image: `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`,
     telephone: "+66 84 667 4833",
     email: "info@libragems1.com",
     priceRange: "$$$$",
     currenciesAccepted: "USD, THB, EUR",
     paymentAccepted: "Bank Wire Transfer, Commercial Escrow",
+    areaServed: "Worldwide",
     address: {
       "@type": "PostalAddress",
       streetAddress: "Charoen Krung Road, Bang Rak",
@@ -107,7 +210,7 @@ export function createLocalBusinessSchema() {
 
 /**
  * WebSite Schema
- * Represents the official web presence.
+ * Represents the official web presence and signals Google Site Name spelling variations.
  * Intentionally omits SearchAction because internal search is not yet implemented.
  */
 export function createWebSiteSchema() {
@@ -116,12 +219,31 @@ export function createWebSiteSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
     name: "LibraGems",
-    alternateName: "Libra Gems & Trading Platform",
+    alternateName: [
+      "Libra Gems",
+      "Libra Gems & Trading Co.",
+      "Libra Gems & Trading Co., Ltd.",
+      "Libra Gems & Trading Platform",
+      "LibraGems Bangkok",
+      "Libra Gems Bangkok",
+      "Libra Gems Thailand",
+      "LibraGems Trading",
+      "Libra Gems Trading",
+      "LibraGem",
+      "Libra Gem",
+      "Libra Gemstones",
+      "LibraGems1",
+    ],
     url: siteUrl,
+    inLanguage: "en",
     description:
       "International B2B gemstone trading and commercial supply based in Bangkok, Thailand.",
+    keywords:
+      "LibraGems, Libra Gems, Libra Gems & Trading Co., LibraGem, Libra Gem, Libra Gemstones, LibraGems1, LibraGems Bangkok, Wholesale Gemstones Bangkok, Natural Gemstones, Gem Stones, Rough Gemstones, Cut Gemstones, Hessonite Garnet, Gomed, Rubellite Tourmaline, Natural Turquoise, Feroza",
     publisher: {
+      "@id": `${siteUrl}/#organization`,
       "@type": "Organization",
       name: "Libra Gems & Trading Co., Ltd.",
       url: siteUrl,
@@ -164,7 +286,7 @@ export function createBreadcrumbSchema(items: BreadcrumbItem[]) {
 /**
  * B2B Gemstone Product Schema
  * Strictly grounded in physical visible data.
- * IN ACCORDANCE WITH SECTION 7 OF PHASE 06 DIRECTIVE:
+ * Includes alternateName aliases so Google Search matches international trade & spelling variants.
  * Does NOT emit fake $0 prices, fake ratings, or fabricated consumer return policies.
  */
 export function createGemstoneProductSchema(gemstone: Gemstone) {
@@ -172,7 +294,12 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
   const pageUrl = getCanonicalUrl(`/gemstones/${gemstone.slug}`);
   const imageUrl = gemstone.images[0]?.src
     ? getCanonicalUrl(gemstone.images[0].src)
-    : `${siteUrl}/images/gemstones/hero-editorial-inventory.svg`;
+    : `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`;
+
+  const alternateNames = GEMSTONE_ALTERNATE_NAMES[gemstone.slug] ?? [
+    gemstone.species,
+    ...(gemstone.variety ? [gemstone.variety] : []),
+  ];
 
   const additionalProperties: Array<{ "@type": "PropertyValue"; name: string; value: string }> = [
     { "@type": "PropertyValue", name: "Species", value: gemstone.species },
@@ -203,6 +330,7 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: gemstone.name,
+    alternateName: alternateNames,
     description: gemstone.fullOverview,
     image: imageUrl,
     url: pageUrl,
@@ -211,6 +339,7 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     brand: {
       "@type": "Brand",
       name: "Libra Gems & Trading Co., Ltd.",
+      alternateName: "LibraGems",
     },
     additionalProperty: additionalProperties,
     offers: {
@@ -226,6 +355,7 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
       },
       seller: {
         "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
         name: "Libra Gems & Trading Co., Ltd.",
       },
     },
@@ -256,16 +386,21 @@ export function createArticleSchema(article: InsightArticle) {
     },
     publisher: {
       "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
       name: "Libra Gems & Trading Co., Ltd.",
       url: siteUrl,
       logo: {
         "@type": "ImageObject",
-        url: `${siteUrl}/icon.svg`,
+        url: `${siteUrl}/images/branding/real-gem-icon.png`,
+        width: 512,
+        height: 512,
       },
     },
     articleSection: article.categoryLabel,
     keywords: [
       article.categoryLabel,
+      "LibraGems",
+      "Libra Gems",
       "Gemstone Education",
       "Gemological Testing",
       "Bangkok Gemstone Trade",
