@@ -5,9 +5,11 @@ import {
   createLocalBusinessSchema,
   createWebSiteSchema,
   createBreadcrumbSchema,
+  createContactPageSchema,
   createGemstoneProductSchema,
   createArticleSchema,
   createCollectionPageSchema,
+  createInsightsCollectionSchema,
 } from "./json-ld";
 import { getGemstoneBySlug, getAllGemstones } from "@/data/gemstones";
 import { INSIGHT_ARTICLES } from "@/data/insights";
@@ -174,14 +176,89 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
           { "@type": "PropertyValue", name: "Species", value: garnet.species },
           { "@type": "PropertyValue", name: "Hardness", value: garnet.hardness },
           { "@type": "PropertyValue", name: "CIBJO Treatment Code", value: garnet.treatment.cibjoCode },
-          { "@type": "PropertyValue", name: "Trading Model", value: "Wholesale B2B / Price on Application" },
+          { "@type": "PropertyValue", name: "Trading Model", value: "Wholesale B2B / Enquiry for Price" },
         ])
       );
 
-      // Verify legitimate B2B Wholesale quotation offer
-      expect(schema.offers).toBeDefined();
-      expect(schema.offers?.availability).toBe("https://schema.org/InStock");
+      // Verify B2B enquiry-only listing emits NO misleading Offer markup, fake prices, or fake ratings
+      expect(schema["@id"]).toBe("https://libragems1.com/gemstones/hessonite-garnet#product");
+      expect(schema.offers).toBeUndefined();
+      expect(properties).toContainEqual({
+        "@type": "PropertyValue",
+        name: "Availability Status",
+        value: "Available (In Stock)",
+      });
       expect((schema as Record<string, unknown>).aggregateRating).toBeUndefined();
+      expect((schema as Record<string, unknown>).review).toBeUndefined();
+    });
+
+    it("emits Offer with exact price, currency, and availability ONLY when publicly priced", () => {
+      const rubellite = getGemstoneBySlug("afghanistan-rubellite")!;
+      const pricedAvailable = {
+        ...rubellite,
+        pricingMode: "public_price" as const,
+        isPriceVisible: true,
+        enquiryOnly: false,
+        priceAmount: 4800,
+        priceCurrency: "USD" as const,
+        availabilityStatus: "available" as const,
+      };
+      const pricedUnavailable = {
+        ...pricedAvailable,
+        availabilityStatus: "unavailable" as const,
+      };
+
+      const availSchema = createGemstoneProductSchema(pricedAvailable);
+      expect(availSchema.offers).toEqual({
+        "@type": "Offer",
+        url: "https://libragems1.com/gemstones/afghanistan-rubellite",
+        price: 4800,
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+        itemCondition: "https://schema.org/NewCondition",
+        seller: {
+          "@type": "Organization",
+          "@id": "https://libragems1.com/#organization",
+          name: "Libra Gems & Trading Co., Ltd.",
+        },
+      });
+
+      const unavailSchema = createGemstoneProductSchema(pricedUnavailable);
+      expect(unavailSchema.offers?.availability).toBe("https://schema.org/OutOfStock");
+      expect(unavailSchema.additionalProperty).toContainEqual({
+        "@type": "PropertyValue",
+        name: "Availability Status",
+        value: "Currently Unavailable",
+      });
+    });
+
+    it("handles missing optional gemological fields and unverified origins without fabricating properties", () => {
+      const garnet = getGemstoneBySlug("hessonite-garnet")!;
+      const minimalGem = {
+        ...garnet,
+        slug: "minimal-unverified-lot",
+        species: "",
+        variety: "",
+        hardness: "",
+        specificGravity: "",
+        refractiveIndex: "",
+        images: [],
+        origin: {
+          country: "Myanmar",
+          status: "unverified" as const,
+          disclosureNote: "",
+        },
+      };
+
+      const schema = createGemstoneProductSchema(minimalGem);
+      expect(schema.url).toBe("https://libragems1.com/gemstones/minimal-unverified-lot");
+      expect(schema.image).toBe("https://libragems1.com/images/gemstones/hero-editorial-inventory.jpg");
+      const propNames = schema.additionalProperty.map((p) => p.name);
+      expect(propNames).not.toContain("Species");
+      expect(propNames).not.toContain("Hardness");
+      expect(propNames).not.toContain("Specific Gravity");
+      expect(propNames).not.toContain("Refractive Index");
+      expect(propNames).not.toContain("Origin");
     });
 
     it("includes refractiveIndex when present in gemstone specifications", () => {
@@ -198,8 +275,8 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
     });
   });
 
-  describe("createArticleSchema()", () => {
-    it("generates valid Article schema for insight educational articles", () => {
+  describe("createArticleSchema() & createInsightsCollectionSchema()", () => {
+    it("generates valid Article schema with ISO publication dates for insight articles", () => {
       const article = INSIGHT_ARTICLES[0];
       expect(article).toBeDefined();
 
@@ -207,8 +284,11 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
 
       expect(schema["@context"]).toBe("https://schema.org");
       expect(schema["@type"]).toBe("Article");
+      expect(schema["@id"]).toBe(`https://libragems1.com/insights/${article.slug}#article`);
       expect(schema.headline).toBe(article.title);
       expect(schema.description).toBe(article.excerpt);
+      expect(schema.datePublished).toBe("2026-10-01");
+      expect(schema.dateModified).toBe("2026-10-01");
       expect(schema.url).toBe(`https://libragems1.com/insights/${article.slug}`);
       expect(schema.author).toEqual({
         "@type": "Organization",
@@ -228,21 +308,49 @@ describe("Schema.org / JSON-LD Structured Data Generators", () => {
         },
       });
     });
+
+    it("generates CollectionPage schema for the insights index page", () => {
+      const schema = createInsightsCollectionSchema(INSIGHT_ARTICLES);
+      expect(schema["@type"]).toBe("CollectionPage");
+      expect(schema["@id"]).toBe("https://libragems1.com/insights#collectionpage");
+      expect(schema.url).toBe("https://libragems1.com/insights");
+      expect(schema.mainEntity?.numberOfItems).toBe(INSIGHT_ARTICLES.length);
+    });
   });
 
-  describe("createCollectionPageSchema()", () => {
-    it("generates CollectionPage schema with all active catalogue lots", () => {
+  describe("createCollectionPageSchema() & Duplicate @id Prevention", () => {
+    it("generates CollectionPage schema with populated ItemList and omits mainEntity when empty", () => {
       const gems = getAllGemstones();
-      const schema = createCollectionPageSchema(gems);
+      const schema = createCollectionPageSchema(gems, { path: "/gemstones/rough" });
 
       expect(schema["@context"]).toBe("https://schema.org");
       expect(schema["@type"]).toBe("CollectionPage");
-      expect(schema.url).toBe("https://libragems1.com/gemstones");
-      expect(schema.mainEntity["@type"]).toBe("ItemList");
-      expect(schema.mainEntity.itemListElement).toHaveLength(gems.length);
-      expect(schema.mainEntity.itemListElement[0].url).toBe(
+      expect(schema["@id"]).toBe("https://libragems1.com/gemstones/rough#collectionpage");
+      expect(schema.url).toBe("https://libragems1.com/gemstones/rough");
+      expect(schema.mainEntity?.["@type"]).toBe("ItemList");
+      expect(schema.mainEntity?.numberOfItems).toBe(gems.length);
+      expect(schema.mainEntity?.itemListElement[0].url).toBe(
         `https://libragems1.com/gemstones/${gems[0].slug}`
       );
+
+      const emptyCategorySchema = createCollectionPageSchema([], { path: "/gemstones/beads" });
+      expect(emptyCategorySchema["@type"]).toBe("CollectionPage");
+      expect(emptyCategorySchema.url).toBe("https://libragems1.com/gemstones/beads");
+      expect(emptyCategorySchema.mainEntity).toBeUndefined();
+    });
+
+    it("creates ContactPage referencing #localbusiness without duplicating LocalBusiness and maintains unique @id values", () => {
+      const org = createOrganizationSchema();
+      const site = createWebSiteSchema();
+      const local = createLocalBusinessSchema();
+      const contact = createContactPageSchema();
+      const product = createGemstoneProductSchema(getAllGemstones()[0]);
+
+      expect(contact["@type"]).toBe("ContactPage");
+      expect(contact.mainEntity).toEqual({ "@id": "https://libragems1.com/#localbusiness" });
+
+      const ids = [org["@id"], site["@id"], local["@id"], contact["@id"], product["@id"]];
+      expect(new Set(ids).size).toBe(ids.length);
     });
   });
 });

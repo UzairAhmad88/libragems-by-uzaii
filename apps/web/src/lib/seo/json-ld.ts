@@ -241,7 +241,7 @@ export function createWebSiteSchema() {
     description:
       "International B2B gemstone trading and commercial supply based in Bangkok, Thailand.",
     keywords:
-      "LibraGems, Libra Gems, Libra Gems & Trading Co., LibraGem, Libra Gem, Libra Gemstones, LibraGems1, LibraGems Bangkok, Wholesale Gemstones Bangkok, Natural Gemstones, Gem Stones, Rough Gemstones, Cut Gemstones, Hessonite Garnet, Gomed, Rubellite Tourmaline, Natural Turquoise, Feroza",
+      "LibraGems, Libra Gems, Wholesale Gemstones Bangkok, Rough Gemstones, Cut Gemstones, Mineral Specimens",
     publisher: {
       "@id": `${siteUrl}/#organization`,
       "@type": "Organization",
@@ -284,17 +284,49 @@ export function createBreadcrumbSchema(items: BreadcrumbItem[]) {
 }
 
 /**
+ * ContactPage Schema (links cleanly to the global #localbusiness and #website entities
+ * without duplicating LocalBusiness JSON-LD).
+ */
+export function createContactPageSchema() {
+  const siteUrl = getSiteUrl();
+  const contactUrl = getCanonicalUrl("/contact");
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "@id": `${contactUrl}#contactpage`,
+    url: contactUrl,
+    name: "Contact Gemstone Trading Desk | Libra Gems & Trading Co., Ltd.",
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
+    },
+    about: {
+      "@id": `${siteUrl}/#localbusiness`,
+    },
+    mainEntity: {
+      "@id": `${siteUrl}/#localbusiness`,
+    },
+  };
+}
+
+/**
  * B2B Gemstone Product Schema
  * Strictly grounded in physical visible data.
  * Includes alternateName aliases so Google Search matches international trade & spelling variants.
- * Does NOT emit fake $0 prices, fake ratings, or fabricated consumer return policies.
+ * Emits Schema.org Offer ONLY when a real numeric public price is displayed (never emits fake $0 or
+ * incomplete USD Offer markup for enquiry-only B2B listings). Never fabricates ratings or unverified origin.
  */
 export function createGemstoneProductSchema(gemstone: Gemstone) {
   const siteUrl = getSiteUrl();
   const pageUrl = getCanonicalUrl(`/gemstones/${gemstone.slug}`);
-  const imageUrl = gemstone.images[0]?.src
-    ? getCanonicalUrl(gemstone.images[0].src)
-    : `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`;
+  const imageUrls = (gemstone.images || [])
+    .map((img) => img.src?.trim())
+    .filter((src): src is string => Boolean(src))
+    .map((src) => getCanonicalUrl(src));
+  const resolvedImage =
+    imageUrls.length > 1
+      ? imageUrls
+      : imageUrls[0] || `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`;
 
   const alternateNames = GEMSTONE_ALTERNATE_NAMES[gemstone.slug] ?? [
     ...(gemstone.species ? [gemstone.species] : []),
@@ -321,8 +353,13 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     { "@type": "PropertyValue", name: "Treatment Disclosure", value: gemstone.treatment.name },
     {
       "@type": "PropertyValue",
+      name: "Availability Status",
+      value: isAvailable ? "Available (In Stock)" : "Currently Unavailable",
+    },
+    {
+      "@type": "PropertyValue",
       name: "Trading Model",
-      value: isPublicPrice ? "Direct Wholesale Listed Price" : "Wholesale B2B / Price on Application",
+      value: isPublicPrice ? "Direct Wholesale Listed Price" : "Wholesale B2B / Enquiry for Price",
     },
   ];
 
@@ -342,36 +379,38 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     });
   }
 
-  const offers: Record<string, unknown> = {
-    "@type": "Offer",
-    url: pageUrl,
-    priceCurrency: isPublicPrice ? gemstone.priceCurrency || "USD" : "USD",
-    availability: isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    itemCondition: "https://schema.org/NewCondition",
-    seller: {
-      "@type": "Organization",
-      "@id": `${siteUrl}/#organization`,
-      name: "Libra Gems & Trading Co., Ltd.",
-    },
-  };
-
-  if (isPublicPrice) {
-    offers.price = gemstone.priceAmount;
-  } else {
-    offers.priceSpecification = {
-      "@type": "PriceSpecification",
-      priceCurrency: "USD",
-      description: "B2B Wholesale / Enquiry for Price upon parcel inquiry",
-    };
+  if (gemstone.origin?.country && gemstone.origin.status !== "unverified") {
+    additionalProperties.push({
+      "@type": "PropertyValue",
+      name: "Origin",
+      value: gemstone.origin.country,
+    });
   }
+
+  const offers: Record<string, unknown> | undefined = isPublicPrice
+    ? {
+        "@type": "Offer",
+        url: pageUrl,
+        price: gemstone.priceAmount,
+        priceCurrency: gemstone.priceCurrency || "USD",
+        availability: isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        itemCondition: "https://schema.org/NewCondition",
+        seller: {
+          "@type": "Organization",
+          "@id": `${siteUrl}/#organization`,
+          name: "Libra Gems & Trading Co., Ltd.",
+        },
+      }
+    : undefined;
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${pageUrl}#product`,
     name: gemstone.name,
-    alternateName: alternateNames,
+    ...(alternateNames.length > 0 ? { alternateName: alternateNames } : {}),
     description: gemstone.fullOverview || gemstone.shortDescription,
-    image: imageUrl,
+    image: resolvedImage,
     url: pageUrl,
     sku: gemstone.lotReference,
     category: gemstone.form,
@@ -381,8 +420,37 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
       alternateName: "LibraGems",
     },
     additionalProperty: additionalProperties,
-    offers,
+    ...(offers ? { offers } : {}),
   };
+}
+
+const MONTH_NAME_TO_INDEX: Record<string, string> = {
+  january: "01",
+  february: "02",
+  march: "03",
+  april: "04",
+  may: "05",
+  june: "06",
+  july: "07",
+  august: "08",
+  september: "09",
+  october: "10",
+  november: "11",
+  december: "12",
+};
+
+function parseInsightIsoDate(rawDate?: string): string | undefined {
+  if (!rawDate) return undefined;
+  const trimmed = rawDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+  const match = /^([A-Za-z]+)\s+(\d{4})$/.exec(trimmed);
+  if (match) {
+    const monthNum = MONTH_NAME_TO_INDEX[match[1].toLowerCase()];
+    if (monthNum) {
+      return `${match[2]}-${monthNum}-01`;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -391,16 +459,23 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
 export function createArticleSchema(article: InsightArticle) {
   const siteUrl = getSiteUrl();
   const articleUrl = getCanonicalUrl(`/insights/${article.slug}`);
+  const isoDate = parseInsightIsoDate(article.publishedDate);
 
   return {
     "@context": "https://schema.org",
     "@type": "Article",
+    "@id": `${articleUrl}#article`,
     headline: article.title,
     description: article.excerpt,
+    image: `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`,
     url: articleUrl,
+    ...(isoDate ? { datePublished: isoDate, dateModified: isoDate } : {}),
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": articleUrl,
+    },
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
     },
     author: {
       "@type": "Organization",
@@ -422,8 +497,6 @@ export function createArticleSchema(article: InsightArticle) {
     articleSection: article.categoryLabel,
     keywords: [
       article.categoryLabel,
-      "LibraGems",
-      "Libra Gems",
       "Gemstone Education",
       "Gemological Testing",
       "Bangkok Gemstone Trade",
@@ -432,30 +505,81 @@ export function createArticleSchema(article: InsightArticle) {
 }
 
 /**
- * CollectionPage Schema for the Wholesale Gemstone Catalogue and Category Collections
+ * CollectionPage Schema for Gemstone Catalogue, Material Category Hubs, and Insights Index
  */
 export function createCollectionPageSchema(
   gemstones: Gemstone[],
   options?: { title?: string; description?: string; path?: string }
 ) {
+  const siteUrl = getSiteUrl();
   const catalogueUrl = getCanonicalUrl(options?.path || "/gemstones");
 
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
+    "@id": `${catalogueUrl}#collectionpage`,
     name: options?.title || "LibraGems Wholesale Gemstone Catalogue",
     description:
       options?.description ||
       "Physical commercial gemstone inventory held in Bangkok: rough grossular hessonite garnet, matrix turquoise, and precision-cut rubellite tourmaline.",
     url: catalogueUrl,
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: gemstones.map((gem, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        url: getCanonicalUrl(`/gemstones/${gem.slug}`),
-        name: gem.name,
-      })),
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
     },
+    about: {
+      "@id": `${siteUrl}/#organization`,
+    },
+    ...(gemstones.length > 0
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: gemstones.length,
+            itemListElement: gemstones.map((gem, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              url: getCanonicalUrl(`/gemstones/${gem.slug}`),
+              name: gem.name,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * CollectionPage Schema for the Gemstone Insights Index (/insights)
+ */
+export function createInsightsCollectionSchema(articles: InsightArticle[]) {
+  const siteUrl = getSiteUrl();
+  const insightsUrl = getCanonicalUrl("/insights");
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${insightsUrl}#collectionpage`,
+    name: "Gemstone Market Insights & Gemology Intelligence | Libra Gems",
+    description:
+      "Educational guides on CIBJO treatment disclosure, lapidary cutting yields, geographic origin analysis, and Bangkok laboratory testing protocols.",
+    url: insightsUrl,
+    isPartOf: {
+      "@id": `${siteUrl}/#website`,
+    },
+    publisher: {
+      "@id": `${siteUrl}/#organization`,
+    },
+    ...(articles.length > 0
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: articles.length,
+            itemListElement: articles.map((article, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              url: getCanonicalUrl(`/insights/${article.slug}`),
+              name: article.title,
+            })),
+          },
+        }
+      : {}),
   };
 }

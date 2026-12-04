@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { InsightsView } from "@/components/insights/insights-view";
 import { getAllInsights } from "@/data/insights";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { JsonLd, createBreadcrumbSchema, createArticleSchema } from "@/lib/seo/json-ld";
+import { JsonLd, createBreadcrumbSchema, createInsightsCollectionSchema } from "@/lib/seo/json-ld";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Gemstone Market Insights & Gemology Intelligence | Libra Gems",
@@ -25,7 +25,7 @@ export default function InsightsPage() {
 
   const schemas: Array<Record<string, unknown>> = [
     createBreadcrumbSchema(breadcrumbs),
-    ...articles.map((article) => createArticleSchema(article)),
+    createInsightsCollectionSchema(articles),
   ];
 
   return (

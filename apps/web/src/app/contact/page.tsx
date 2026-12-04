@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { JsonLd, createBreadcrumbSchema, createLocalBusinessSchema } from "@/lib/seo/json-ld";
+import { JsonLd, createBreadcrumbSchema, createContactPageSchema } from "@/lib/seo/json-ld";
 import { getPublishedGemstones } from "@/lib/gemstones/repository";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
   return (
     <>
-      <JsonLd data={[createBreadcrumbSchema(breadcrumbs), createLocalBusinessSchema()]} />
+      <JsonLd data={[createBreadcrumbSchema(breadcrumbs), createContactPageSchema()]} />
       <SiteHeader />
 
       <main id="main-content" className="flex-1">

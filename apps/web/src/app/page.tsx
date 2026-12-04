@@ -8,6 +8,7 @@ import { ProductCard } from "@/components/gemstones/product-card";
 import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { getAllInsights } from "@/data/insights";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { JsonLd, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={createBreadcrumbSchema([{ label: "Home", href: "/" }])} />
       <SiteHeader />
 
       <main id="main-content" className="flex-1">

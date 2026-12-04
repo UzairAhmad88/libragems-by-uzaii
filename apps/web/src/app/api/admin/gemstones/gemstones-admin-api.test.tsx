@@ -256,9 +256,9 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       expect(publicWithPrice?.availabilityStatus).toBe("available");
 
       const publicJsonLd = createGemstoneProductSchema(publicWithPrice!);
-      expect(publicJsonLd.offers.price).toBe(12500);
-      expect(publicJsonLd.offers.priceCurrency).toBe("USD");
-      expect(publicJsonLd.offers.availability).toBe("https://schema.org/InStock");
+      expect(publicJsonLd.offers?.price).toBe(12500);
+      expect(publicJsonLd.offers?.priceCurrency).toBe("USD");
+      expect(publicJsonLd.offers?.availability).toBe("https://schema.org/InStock");
 
       const { unmount } = render(<ProductCard product={publicWithPrice!} />);
       unmount();
@@ -310,7 +310,7 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       expect(matchingPublic?.priceCurrency).toBeUndefined();
 
       const hiddenJsonLd = createGemstoneProductSchema(publicHidden!);
-      expect((hiddenJsonLd.offers as Record<string, unknown>).price).toBeUndefined();
+      expect(hiddenJsonLd.offers).toBeUndefined();
       expect(JSON.stringify(hiddenJsonLd)).not.toContain("12500");
 
       const { container } = render(<GemstoneDetailView product={publicHidden!} />);
@@ -331,9 +331,13 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       const unavailPublic = await getPublishedGemstoneBySlug("ceylon-royal-blue-sapphire-312ct");
       expect(unavailPublic).not.toBeNull(); // still published & accessible
       expect(unavailPublic?.availabilityStatus).toBe("unavailable");
-      expect(createGemstoneProductSchema(unavailPublic!).offers.availability).toBe(
-        "https://schema.org/OutOfStock"
-      );
+      const unavailJsonLd = createGemstoneProductSchema(unavailPublic!);
+      expect(unavailJsonLd.offers).toBeUndefined();
+      expect(unavailJsonLd.additionalProperty).toContainEqual({
+        "@type": "PropertyValue",
+        name: "Availability Status",
+        value: "Currently Unavailable",
+      });
 
       render(<GemstoneDetailView product={unavailPublic!} />);
       expect(screen.getByText(/This material is currently unavailable/i)).toBeInTheDocument();
