@@ -12,11 +12,33 @@ import {
  * Uses supabase.auth.getUser() to guarantee cryptographic authenticity.
  */
 export async function updateSession(request: NextRequest) {
+  const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const hostWithoutPort = rawHost.split(",")[0].trim().split(":")[0];
+  const pathname = request.nextUrl.pathname;
+
+  // Canonical host enforcement in production: permanently redirect www.libragems1.com -> libragems1.com
+  if (
+    process.env.NODE_ENV === "production" &&
+    hostWithoutPort.toLowerCase().startsWith("www.") &&
+    !pathname.startsWith("/api/")
+  ) {
+    const canonicalUrl = request.nextUrl.clone();
+    canonicalUrl.hostname = hostWithoutPort.replace(/^www\./i, "");
+    canonicalUrl.port = "";
+    canonicalUrl.protocol = "https:";
+    return NextResponse.redirect(canonicalUrl, 301);
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
 
-  const pathname = request.nextUrl.pathname;
+  const applyRobotsNoIndex = (response: NextResponse) => {
+    if (pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    }
+    return response;
+  };
 
   // If Supabase credentials are not configured, allow public access
   // and redirect /admin routes to /admin/login with setup notice.
@@ -25,9 +47,9 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.searchParams.set("mode", "unconfigured");
-      return NextResponse.redirect(url);
+      return applyRobotsNoIndex(NextResponse.redirect(url));
     }
-    return supabaseResponse;
+    return applyRobotsNoIndex(supabaseResponse);
   }
 
   const supabase = createServerClient<Database>(
@@ -97,5 +119,5 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  return supabaseResponse;
+  return applyRobotsNoIndex(supabaseResponse);
 }

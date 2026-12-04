@@ -12,6 +12,13 @@ export interface PageMetadataOptions {
 
 const DEFAULT_OG_IMAGE = "/images/gemstones/hero-editorial-inventory.jpg";
 
+function stripDuplicateBrandSuffix(rawTitle: string): string {
+  const cleaned = rawTitle
+    .replace(/\s*\|\s*Libra\s*Gems(?:\s*&\s*Trading\s*Co\.?(?:,\s*Ltd\.?)?)?$/i, "")
+    .trim();
+  return cleaned || rawTitle;
+}
+
 /**
  * Builds consistent, Google Search Central-compliant page metadata.
  */
@@ -23,11 +30,12 @@ export function buildPageMetadata({
   ogType = "website",
   noIndex = false,
 }: PageMetadataOptions): Metadata {
+  const cleanTitle = stripDuplicateBrandSuffix(title);
   const canonicalUrl = getCanonicalUrl(path);
   const imageUrl = ogImage.startsWith("http") ? ogImage : getCanonicalUrl(ogImage);
 
   return {
-    title,
+    title: cleanTitle,
     description,
     alternates: {
       canonical: canonicalUrl,
@@ -37,7 +45,7 @@ export function buildPageMetadata({
       },
     },
     openGraph: {
-      title,
+      title: cleanTitle,
       description,
       url: canonicalUrl,
       siteName: "Libra Gems & Trading Co., Ltd.",
@@ -48,13 +56,13 @@ export function buildPageMetadata({
           url: imageUrl,
           width: 1200,
           height: 630,
-          alt: `${title} | Libra Gems & Trading Co.`,
+          alt: `${cleanTitle} | Libra Gems & Trading Co.`,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: cleanTitle,
       description,
       images: [imageUrl],
     },

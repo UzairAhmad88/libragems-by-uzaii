@@ -11,12 +11,19 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Libra Gems & Trading Co. | Natural & Wholesale Gemstones",
+const baseHomeMeta = buildPageMetadata({
+  title: "Wholesale Gemstones Supplier Bangkok",
   description:
-    "Bangkok-based international B2B gemstone supplier offering commercial rough parcels, natural matrix turquoise, and precision-cut colored gems. Sourced with transparent CIBJO treatment disclosures.",
+    "Bangkok-based international B2B gemstone wholesaler supplying commercial rough stones, mineral specimens, faceted single stones, and calibrated gemstone lots with CIBJO disclosures.",
   path: "/",
 });
+
+export const metadata: Metadata = {
+  ...baseHomeMeta,
+  title: {
+    absolute: "Libra Gems & Trading Co. | Wholesale Gemstones Supplier Bangkok",
+  },
+};
 
 export default async function HomePage() {
   const allPublished = await getPublishedGemstones();
@@ -335,7 +342,7 @@ export default async function HomePage() {
 
                   <div className="mt-6 border-t border-border pt-4">
                     <Link
-                      href="/insights"
+                      href={`/insights/${article.slug}`}
                       className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest group-hover:text-forest-deep transition-colors"
                     >
                       <span>Read Editorial Guide</span>

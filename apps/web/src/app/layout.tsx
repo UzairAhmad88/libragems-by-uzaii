@@ -30,33 +30,6 @@ export const metadata: Metadata = {
   },
   description:
     "Bangkok-based international B2B gemstone trading company specializing in commercial rough stones, mineral specimens, and precision-cut colored gems directly from Thailand's gemological trading district.",
-  keywords: [
-    "LibraGems",
-    "Libra Gems",
-    "Libra Gems & Trading Co.",
-    "LibraGem",
-    "Libra Gem",
-    "Libra Gemstones",
-    "LibraGems1",
-    "LibraGems Bangkok",
-    "Libra Gems Thailand",
-    "Wholesale Gemstones Bangkok",
-    "Natural Gemstones",
-    "Rough Gemstones",
-    "Cut Gemstones",
-    "Hessonite Garnet",
-    "Gomed",
-    "Rubellite Tourmaline",
-    "Natural Matrix Turquoise",
-    "Feroza",
-  ],
-  alternates: {
-    canonical: siteUrl,
-    languages: {
-      en: siteUrl,
-      "x-default": siteUrl,
-    },
-  },
   openGraph: {
     title: "Libra Gems & Trading Co. | Natural & Wholesale Gemstones",
     description:

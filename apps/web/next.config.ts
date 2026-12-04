@@ -78,6 +78,22 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  // Permanent redirects for legacy catalogue URLs
+  async redirects() {
+    return [
+      {
+        source: "/catalogue",
+        destination: "/gemstones",
+        permanent: true,
+      },
+      {
+        source: "/catalogue/:path*",
+        destination: "/gemstones/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

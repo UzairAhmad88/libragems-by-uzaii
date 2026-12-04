@@ -82,6 +82,22 @@ describe("SEO Metadata Factory", () => {
     });
   });
 
+  it("strips duplicate Libra Gems brand suffixes so layout title template never doubles", () => {
+    const meta1 = buildPageMetadata({
+      title: "Wholesale Gemstones Catalogue | Bangkok | Libra Gems",
+      description: "Browse verified commercial inventory.",
+      path: "/gemstones",
+    });
+    const meta2 = buildPageMetadata({
+      title: "Article Title | Libra Gems & Trading Co.",
+      description: "Educational gemology guide.",
+      path: "/insights/guide",
+    });
+
+    expect(meta1.title).toBe("Wholesale Gemstones Catalogue | Bangkok");
+    expect(meta2.title).toBe("Article Title");
+  });
+
   it("disables indexing and following when noIndex is true", () => {
     const meta = buildPageMetadata({
       title: "Internal Portal",
