@@ -4,6 +4,7 @@ import {
   CORE_CATEGORY_OPTIONS,
   FORM_LABEL_TO_TYPE,
   FORM_TYPE_TO_LABEL,
+  normalizeAvailabilityStatus,
   resolveCatalogSection,
   resolveGemstoneImageUrl,
   resolveLegacyCategorySlug,
@@ -40,10 +41,16 @@ function buildWeightDisplay(row: DbGemstoneRow): string {
 export function mapDbRowToGemstoneProduct(
   row: DbGemstoneRow,
   images: DbGemstoneImageRow[],
-  categoriesById?: Map<string, Pick<DbCategoryRow, "id" | "slug" | "name">>
+  categoriesById?: Map<string, Pick<DbCategoryRow, "id" | "slug" | "name">>,
+  options?: { includeHiddenPrice?: boolean }
 ): GemstoneProduct {
   const cat = categoriesById?.get(row.category_id);
   const categorySlug = cat?.slug;
+  const pricingMode: "public_price" | "enquiry_for_price" =
+    row.pricing_mode === "public_price" || (Boolean(row.is_price_visible) && row.enquiry_only === false)
+      ? "public_price"
+      : "enquiry_for_price";
+  const showPriceToCaller = pricingMode === "public_price" || Boolean(options?.includeHiddenPrice);
 
   // Order primary image first, then ascending display_order
   const sortedImages = [...images].sort((a, b) => {
@@ -83,7 +90,7 @@ export function mapDbRowToGemstoneProduct(
     stoneCount: row.stone_count ?? undefined,
 
     publicationStatus: row.publication_status ?? (row.is_published ? "published" : "draft"),
-    availabilityStatus: row.availability_status,
+    availabilityStatus: normalizeAvailabilityStatus(row.availability_status),
     isFeatured: row.is_featured,
     updatedAt: row.updated_at,
     createdAt: row.created_at,
@@ -106,10 +113,11 @@ export function mapDbRowToGemstoneProduct(
     clarityDescription: row.clarity_description || "",
     moq: row.moq || "",
 
-    priceAmount: row.price_amount ?? null,
-    priceCurrency: row.price_currency || "USD",
-    isPriceVisible: Boolean(row.is_price_visible),
-    enquiryOnly: row.enquiry_only ?? true,
+    pricingMode,
+    priceAmount: showPriceToCaller ? row.price_amount ?? null : null,
+    priceCurrency: showPriceToCaller ? row.price_currency || "USD" : undefined,
+    isPriceVisible: pricingMode === "public_price",
+    enquiryOnly: pricingMode !== "public_price",
 
     lotId: row.lot_id || undefined,
     individualWeightRange: row.individual_weight_range || undefined,
@@ -161,12 +169,15 @@ export function mapStaticGemstoneToAdminRecord(g: GemstoneProduct): AdminGemston
     ...g,
     categoryId: g.categoryId || catOption?.id || CORE_CATEGORY_OPTIONS[0].id,
     publicationStatus: g.publicationStatus || "published",
-    availabilityStatus: g.availabilityStatus || "in_stock",
+    availabilityStatus: normalizeAvailabilityStatus(g.availabilityStatus),
     isFeatured: g.isFeatured ?? true,
     weightUnit: g.weightUnit || (g.catalogCategory === "gemstone-lots" ? "g" : "ct"),
+    pricingMode:
+      g.pricingMode ||
+      (g.isPriceVisible && !g.enquiryOnly ? "public_price" : "enquiry_for_price"),
     priceCurrency: g.priceCurrency || "USD",
-    isPriceVisible: g.isPriceVisible ?? false,
-    enquiryOnly: g.enquiryOnly ?? true,
+    isPriceVisible: g.pricingMode === "public_price" || Boolean(g.isPriceVisible && !g.enquiryOnly),
+    enquiryOnly: g.pricingMode ? g.pricingMode !== "public_price" : g.enquiryOnly ?? true,
     updatedAt: g.updatedAt || "2026-11-12T12:00:00.000Z",
     createdAt: g.createdAt || "2026-11-10T10:00:00.000Z",
     images: g.images.map((img, idx) => ({

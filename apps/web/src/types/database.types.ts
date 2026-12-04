@@ -12,8 +12,9 @@ export type OriginVerificationStatus = 'verified' | 'trade_consensus' | 'unverif
 export type TreatmentStatus = 'natural_untreated' | 'stabilized' | 'enhanced' | 'unverified';
 export type CibjoCode = 'N' | 'T' | 'E';
 export type CertificationStatus = 'certified' | 'pending_verification' | 'available_on_request';
-export type AvailabilityStatus = 'in_stock' | 'reserved' | 'sold' | 'archived';
+export type AvailabilityStatus = 'available' | 'unavailable' | 'in_stock' | 'reserved' | 'sold' | 'archived';
 export type PublicationStatus = 'draft' | 'published' | 'unpublished';
+export type PricingMode = 'public_price' | 'enquiry_for_price';
 export type PriceType = 'price_on_application' | 'fixed_wholesale';
 export type CurrencyCode = 'USD' | 'THB' | 'EUR' | 'GBP';
 export type ImageViewType = 'overview' | 'macro' | 'scale' | 'table' | 'pavilion' | 'facet' | 'matrix';
@@ -111,6 +112,7 @@ export interface Database {
           certification_note: string | null;
           availability_status: AvailabilityStatus;
           publication_status: PublicationStatus;
+          pricing_mode: PricingMode;
           price_type: PriceType;
           price_amount: number | null;
           price_currency: CurrencyCode;
@@ -177,6 +179,7 @@ export interface Database {
           certification_note?: string | null;
           availability_status?: AvailabilityStatus;
           publication_status?: PublicationStatus;
+          pricing_mode?: PricingMode;
           price_type?: PriceType;
           price_amount?: number | null;
           price_currency?: CurrencyCode;
@@ -243,6 +246,7 @@ export interface Database {
           certification_note?: string | null;
           availability_status?: AvailabilityStatus;
           publication_status?: PublicationStatus;
+          pricing_mode?: PricingMode;
           price_type?: PriceType;
           price_amount?: number | null;
           price_currency?: CurrencyCode;

@@ -39,6 +39,7 @@ ON CONFLICT (slug) DO UPDATE SET
 -- ------------------------------------------------------------------------------
 ALTER TABLE public.gemstones
   ADD COLUMN IF NOT EXISTS publication_status TEXT NOT NULL DEFAULT 'published',
+  ADD COLUMN IF NOT EXISTS pricing_mode TEXT NOT NULL DEFAULT 'enquiry_for_price',
   ADD COLUMN IF NOT EXISTS imported_from TEXT,
   ADD COLUMN IF NOT EXISTS price_amount NUMERIC(12, 2),
   ADD COLUMN IF NOT EXISTS price_currency TEXT NOT NULL DEFAULT 'USD',
@@ -110,6 +111,18 @@ ALTER TABLE public.gemstones
   );
 
 ALTER TABLE public.gemstones
+  DROP CONSTRAINT IF EXISTS gemstones_pricing_mode_check,
+  ADD CONSTRAINT gemstones_pricing_mode_check CHECK (
+    pricing_mode IN ('public_price', 'enquiry_for_price')
+  );
+
+ALTER TABLE public.gemstones
+  DROP CONSTRAINT IF EXISTS gemstones_availability_status_check,
+  ADD CONSTRAINT gemstones_availability_status_check CHECK (
+    availability_status IN ('available', 'unavailable', 'in_stock', 'reserved', 'sold', 'archived')
+  );
+
+ALTER TABLE public.gemstones
   DROP CONSTRAINT IF EXISTS gemstones_stone_count_check,
   ADD CONSTRAINT gemstones_stone_count_check CHECK (
     stone_count IS NULL OR stone_count > 0
@@ -117,10 +130,11 @@ ALTER TABLE public.gemstones
 
 -- Sync existing rows safely without overwriting intentional states
 UPDATE public.gemstones
-SET publication_status = CASE WHEN is_published = true THEN 'published' ELSE 'draft' END
-WHERE publication_status IS DISTINCT FROM CASE WHEN is_published = true THEN 'published' ELSE 'draft' END;
+SET
+  publication_status = CASE WHEN is_published = true THEN 'published' ELSE 'draft' END,
+  pricing_mode = CASE WHEN is_price_visible = true AND enquiry_only = false THEN 'public_price' ELSE 'enquiry_for_price' END;
 
--- Trigger to keep is_published strictly synchronized with publication_status
+-- Trigger to keep is_published and pricing flags strictly synchronized
 CREATE OR REPLACE FUNCTION public.sync_gemstone_publication_status()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -131,6 +145,20 @@ BEGIN
   ELSE
     NEW.publication_status := 'draft';
   END IF;
+
+  IF NEW.pricing_mode = 'public_price' THEN
+    NEW.is_price_visible := true;
+    NEW.enquiry_only := false;
+    NEW.price_on_application := false;
+    NEW.price_type := 'fixed_wholesale';
+  ELSE
+    NEW.pricing_mode := 'enquiry_for_price';
+    NEW.is_price_visible := false;
+    NEW.enquiry_only := true;
+    NEW.price_on_application := true;
+    NEW.price_type := 'price_on_application';
+  END IF;
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

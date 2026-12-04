@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Scale, CheckCircle2, Clock, Ban, Layers } from "lucide-react";
+import { Scale, CheckCircle2, Ban, Layers } from "lucide-react";
 import { GemstoneProduct } from "@/types/gemstone";
+import { isProductAvailable } from "@/lib/gemstones/constants";
 import { BreadcrumbItem, Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ProductGallery } from "@/components/gemstones/product-gallery";
 import { SpecTable } from "@/components/gemstones/spec-table";
@@ -28,10 +29,9 @@ export function GemstoneDetailView({
   breadcrumbs,
   previewMode = false,
 }: GemstoneDetailViewProps) {
-  const availability = product.availabilityStatus || "in_stock";
+  const isAvailable = isProductAvailable(product.availabilityStatus);
+  const availabilityLabel = isAvailable ? "Available" : "Unavailable";
   const priceDisplay = formatProductPrice(product);
-  const isSold = availability === "sold";
-  const isReserved = availability === "reserved";
   const isLot =
     product.catalogCategory === "gemstone-lots" ||
     Boolean(product.lotId || product.stoneCount || product.individualWeightRange || product.colorRange || product.lotDescription);
@@ -64,7 +64,7 @@ export function GemstoneDetailView({
             {product.publicationStatus || "draft"}
           </span>{" "}
           • Availability:{" "}
-          <span className="font-bold uppercase text-champagne">{availability.replace("_", " ")}</span>
+          <span className="font-bold uppercase text-champagne">{availabilityLabel}</span>
         </div>
       )}
 
@@ -93,22 +93,15 @@ export function GemstoneDetailView({
               <Badge variant="default">SKU: {product.lotReference}</Badge>
               <Badge variant="default">{product.form}</Badge>
 
-              {availability === "in_stock" && (
+              {isAvailable ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-bold text-emerald-800 border border-emerald-200">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Available
                 </span>
-              )}
-              {isReserved && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-bold text-amber-900 border border-amber-300">
-                  <Clock className="h-3.5 w-3.5" />
-                  Reserved (Trade Hold)
-                </span>
-              )}
-              {isSold && (
+              ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-stone/20 px-3 py-0.5 text-[11px] font-bold text-ink border border-stone/40">
                   <Ban className="h-3.5 w-3.5" />
-                  Sold — Archive Record
+                  Unavailable
                 </span>
               )}
             </div>
@@ -135,20 +128,12 @@ export function GemstoneDetailView({
               )}
             </div>
 
-            {/* Availability Alert for Sold / Reserved Items */}
-            {isSold && (
+            {/* Availability Alert when Unavailable */}
+            {!isAvailable && (
               <div className="rounded-xl border border-stone/30 bg-stone/10 p-4 text-xs text-ink">
-                <p className="font-bold text-forest-deep">This material has been sold.</p>
+                <p className="font-bold text-forest-deep">This material is currently unavailable.</p>
                 <p className="mt-1 text-stone leading-relaxed">
-                  It remains archived for provenance reference. Submit an enquiry below if you would like our Bangkok trading desk to source a comparable stone or lot.
-                </p>
-              </div>
-            )}
-            {isReserved && (
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
-                <p className="font-bold">Currently Reserved on Trade Hold</p>
-                <p className="mt-1 leading-relaxed text-amber-900">
-                  This lot is currently under active memorandum or client inspection. Contact our trading desk to join the standby waitlist or request similar parcels.
+                  It remains visible for provenance and specification reference. Contact our Bangkok trading desk or submit an enquiry below to request comparable stones or upcoming lots.
                 </p>
               </div>
             )}
@@ -235,7 +220,7 @@ export function GemstoneDetailView({
 
             {/* Direct Enquiry & WhatsApp Actions */}
             <div className="space-y-3 pt-2">
-              {!isSold && !previewMode && (
+              {!previewMode && (
                 <WhatsAppCta productTitle={product.name} lotReference={product.lotReference} />
               )}
               {previewMode ? (
@@ -243,7 +228,7 @@ export function GemstoneDetailView({
                   href="#enquire-form"
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-forest px-6 text-xs font-bold uppercase tracking-wider text-white"
                 >
-                  <span>{isSold ? "Request Similar Sourcing" : "Enquire About This Gemstone"}</span>
+                  <span>{isAvailable ? "Enquire for This Product" : "Request Similar Material"}</span>
                 </a>
               ) : (
                 <Link
@@ -251,11 +236,9 @@ export function GemstoneDetailView({
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-forest bg-forest/5 px-6 text-xs font-bold uppercase tracking-wider text-forest hover:bg-forest hover:text-white transition-colors"
                 >
                   <span>
-                    {isSold
-                      ? "Request Similar Material from Desk"
-                      : isReserved
-                      ? "Join Standby / Request Similar Lot"
-                      : "Submit Written Trade Inquiry"}
+                    {isAvailable
+                      ? "Enquire for Price & Availability"
+                      : "Unavailable — Request Similar Material"}
                   </span>
                 </Link>
               )}
@@ -410,7 +393,7 @@ export function GemstoneDetailView({
         </div>
       </section>
 
-      {!previewMode && !isSold && (
+      {!previewMode && (
         <StickyMobileActionBar productTitle={product.name} lotReference={product.lotReference} />
       )}
     </div>

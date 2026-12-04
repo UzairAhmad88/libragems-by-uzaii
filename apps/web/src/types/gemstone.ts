@@ -25,7 +25,15 @@ export type CertificationStatus = "certified" | "pending_verification" | "availa
 
 export type ProductPublicationStatus = "draft" | "published" | "unpublished";
 
-export type ProductAvailabilityStatus = "in_stock" | "reserved" | "sold" | "archived";
+export type ProductAvailabilityStatus =
+  | "available"
+  | "unavailable"
+  | "in_stock"
+  | "reserved"
+  | "sold"
+  | "archived";
+
+export type ProductPricingMode = "public_price" | "enquiry_for_price";
 
 export interface GemstoneImage {
   id?: string;
@@ -85,6 +93,7 @@ export interface GemstoneProduct {
   moq: string;
 
   // Pricing & Trade Controls
+  pricingMode?: ProductPricingMode;
   priceAmount?: number | null;
   priceCurrency?: "USD" | "THB" | "EUR" | "GBP";
   isPriceVisible?: boolean;

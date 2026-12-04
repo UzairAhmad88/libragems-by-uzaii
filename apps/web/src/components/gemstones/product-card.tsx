@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { GemstoneProduct } from "@/types/gemstone";
 import { Badge } from "@/components/ui/badge";
-import { CURRENCY_OPTIONS } from "@/lib/gemstones/constants";
+import { CURRENCY_OPTIONS, isProductAvailable } from "@/lib/gemstones/constants";
 
 export interface ProductCardProps {
   product: GemstoneProduct;
@@ -11,9 +11,12 @@ export interface ProductCardProps {
 }
 
 export function formatProductPrice(product: GemstoneProduct): string {
+  const isPublicPricing =
+    product.pricingMode === "public_price" ||
+    (Boolean(product.isPriceVisible) && product.enquiryOnly === false);
+
   if (
-    product.isPriceVisible &&
-    !product.enquiryOnly &&
+    isPublicPricing &&
     product.priceAmount !== null &&
     product.priceAmount !== undefined &&
     product.priceAmount > 0
@@ -25,7 +28,7 @@ export function formatProductPrice(product: GemstoneProduct): string {
       maximumFractionDigits: 2,
     })}`;
   }
-  return "Price on Application";
+  return "Enquiry for Price";
 }
 
 export function ProductCard({ product, priority = false }: ProductCardProps) {
@@ -41,7 +44,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       ? "stabilized"
       : "default";
 
-  const availabilityStatus = product.availabilityStatus || "in_stock";
+  const isAvailable = isProductAvailable(product.availabilityStatus);
   const priceLabel = formatProductPrice(product);
 
   return (
@@ -57,15 +60,10 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
 
-        {/* Availability status pill only when Reserved or Sold (keeps In-Stock frame clean) */}
-        {availabilityStatus === "reserved" && (
-          <span className="absolute right-3 top-3 z-10 rounded-full bg-amber-100/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 border border-amber-300 shadow-sm">
-            Reserved
-          </span>
-        )}
-        {availabilityStatus === "sold" && (
+        {/* Clear Unavailable pill when Unavailable (keeps Available cards visually clean) */}
+        {!isAvailable && (
           <span className="absolute right-3 top-3 z-10 rounded-full bg-stone/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white border border-white/20 shadow-sm">
-            Sold
+            Unavailable
           </span>
         )}
       </div>
@@ -127,7 +125,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
         {/* Clean Action Footer */}
         <div className="mt-5 flex items-center justify-between border-t border-border/50 pt-3.5 text-xs font-bold uppercase tracking-wider text-forest transition-colors group-hover:text-forest-deep">
-          <span>{availabilityStatus === "sold" ? "View Archive Record" : "Inspect Lot Dossier"}</span>
+          <span>{!isAvailable ? "Unavailable • Enquire Similar" : "Inspect Lot Dossier"}</span>
           <ArrowRight className="h-4 w-4 text-champagne transition-transform duration-200 group-hover:translate-x-1" />
         </div>
       </div>

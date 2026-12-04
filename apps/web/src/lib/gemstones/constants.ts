@@ -6,6 +6,7 @@ import {
   CibjoCode,
   CertificationStatus,
   AvailabilityStatus,
+  PricingMode,
   PublicationStatus,
   CurrencyCode,
   ImageViewType,
@@ -154,15 +155,47 @@ export const PUBLICATION_STATUS_OPTIONS: Array<{
   { value: "unpublished", label: "Unpublished (Hidden / Noindex)" },
 ];
 
+export const PRICING_MODE_OPTIONS: Array<{
+  value: PricingMode;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "enquiry_for_price",
+    label: "Enquiry for Price",
+    description: "Hide price from public visitors and display an enquiry CTA.",
+  },
+  {
+    value: "public_price",
+    label: "Public Price",
+    description: "Display the entered price and currency on the public product page.",
+  },
+];
+
 export const AVAILABILITY_STATUS_OPTIONS: Array<{
   value: AvailabilityStatus;
   label: string;
 }> = [
-  { value: "in_stock", label: "In Stock / Available" },
-  { value: "reserved", label: "Reserved (Hold)" },
-  { value: "sold", label: "Sold" },
-  { value: "archived", label: "Archived" },
+  { value: "available", label: "Available" },
+  { value: "unavailable", label: "Unavailable" },
 ];
+
+export function isProductAvailable(status?: string | null): boolean {
+  return !status || status === "available" || status === "in_stock";
+}
+
+export function normalizeAvailabilityStatus(status?: string | null): "available" | "unavailable" {
+  return isProductAvailable(status) ? "available" : "unavailable";
+}
+
+export function isStrictGemstoneLotCategory(
+  categoryId?: string | null,
+  categorySlug?: string | null
+): boolean {
+  if (categorySlug === "gemstone-lots") return true;
+  if (categoryId === CATEGORY_IDS.GEMSTONE_LOTS) return true;
+  return false;
+}
 
 export const IMAGE_VIEW_OPTIONS: Array<{ value: ImageViewType; label: string }> = [
   { value: "overview", label: "Overview" },

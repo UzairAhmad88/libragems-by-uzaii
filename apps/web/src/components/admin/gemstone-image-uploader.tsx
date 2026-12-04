@@ -9,6 +9,7 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
+  RefreshCw,
   Image as ImageIcon,
 } from "lucide-react";
 import {
@@ -56,6 +57,8 @@ export function GemstoneImageUploader({
   errorMessage,
 }: GemstoneImageUploaderProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const replaceInputRef = React.useRef<HTMLInputElement>(null);
+  const replaceTargetIdxRef = React.useRef<number | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const [uploads, setUploads] = React.useState<UploadProgressItem[]>([]);
   const [localError, setLocalError] = React.useState<string | null>(null);
@@ -201,6 +204,48 @@ export function GemstoneImageUploader({
     }
   };
 
+  const triggerReplaceImage = (index: number) => {
+    replaceTargetIdxRef.current = index;
+    replaceInputRef.current?.click();
+  };
+
+  const handleReplaceFileSelected = async (fileList: FileList | null) => {
+    const idx = replaceTargetIdxRef.current;
+    replaceTargetIdxRef.current = null;
+    if (idx === null || !fileList || fileList.length === 0) return;
+
+    const existing = images[idx];
+    if (!existing) return;
+
+    setLocalError(null);
+    const uploaded = await uploadSingleFile(fileList[0]);
+    if (!uploaded) return;
+
+    const next = images.map((img, i) =>
+      i === idx
+        ? {
+            ...img,
+            storagePath: uploaded.storagePath,
+            previewUrl: uploaded.previewUrl,
+            altText: img.altText || uploaded.altText,
+            isPlaceholder: false,
+          }
+        : img
+    );
+    onChange(next);
+
+    if (
+      existing.storagePath &&
+      !existing.storagePath.startsWith("/images/gemstones/")
+    ) {
+      fetch("/api/admin/gemstones/upload", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storagePath: existing.storagePath }),
+      }).catch(() => {});
+    }
+  };
+
   const updateField = (
     index: number,
     patch: Partial<Pick<UploadedGemImageItem, "altText" | "caption" | "viewType">>
@@ -245,6 +290,16 @@ export function GemstoneImageUploader({
           className="hidden"
           onChange={(e) => {
             handleFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={(e) => {
+            handleReplaceFileSelected(e.target.files);
             e.target.value = "";
           }}
         />
@@ -360,7 +415,17 @@ export function GemstoneImageUploader({
                   {img.isPrimary ? "Primary Cover Image" : "Set as Cover"}
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => triggerReplaceImage(idx)}
+                    title="Replace image"
+                    aria-label={`Replace image ${idx + 1}`}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-ivory px-2 text-[10px] font-semibold text-forest-deep hover:border-champagne"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Replace</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => moveImage(idx, -1)}

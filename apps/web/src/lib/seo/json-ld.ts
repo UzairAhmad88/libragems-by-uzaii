@@ -297,17 +297,33 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     : `${siteUrl}/images/gemstones/hero-editorial-inventory.jpg`;
 
   const alternateNames = GEMSTONE_ALTERNATE_NAMES[gemstone.slug] ?? [
-    gemstone.species,
+    ...(gemstone.species ? [gemstone.species] : []),
     ...(gemstone.variety ? [gemstone.variety] : []),
   ];
 
+  const isPublicPrice =
+    (gemstone.pricingMode === "public_price" ||
+      (Boolean(gemstone.isPriceVisible) && gemstone.enquiryOnly === false)) &&
+    typeof gemstone.priceAmount === "number" &&
+    gemstone.priceAmount > 0;
+  const isAvailable =
+    !gemstone.availabilityStatus ||
+    gemstone.availabilityStatus === "available" ||
+    gemstone.availabilityStatus === "in_stock";
+
   const additionalProperties: Array<{ "@type": "PropertyValue"; name: string; value: string }> = [
-    { "@type": "PropertyValue", name: "Species", value: gemstone.species },
-    { "@type": "PropertyValue", name: "Hardness", value: gemstone.hardness },
-    { "@type": "PropertyValue", name: "Specific Gravity", value: gemstone.specificGravity },
+    ...(gemstone.species ? [{ "@type": "PropertyValue" as const, name: "Species", value: gemstone.species }] : []),
+    ...(gemstone.hardness ? [{ "@type": "PropertyValue" as const, name: "Hardness", value: gemstone.hardness }] : []),
+    ...(gemstone.specificGravity
+      ? [{ "@type": "PropertyValue" as const, name: "Specific Gravity", value: gemstone.specificGravity }]
+      : []),
     { "@type": "PropertyValue", name: "CIBJO Treatment Code", value: gemstone.treatment.cibjoCode },
     { "@type": "PropertyValue", name: "Treatment Disclosure", value: gemstone.treatment.name },
-    { "@type": "PropertyValue", name: "Trading Model", value: "Wholesale B2B / Price on Application" },
+    {
+      "@type": "PropertyValue",
+      name: "Trading Model",
+      value: isPublicPrice ? "Direct Wholesale Listed Price" : "Wholesale B2B / Price on Application",
+    },
   ];
 
   if (gemstone.variety) {
@@ -326,12 +342,35 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
     });
   }
 
+  const offers: Record<string, unknown> = {
+    "@type": "Offer",
+    url: pageUrl,
+    priceCurrency: isPublicPrice ? gemstone.priceCurrency || "USD" : "USD",
+    availability: isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
+    seller: {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: "Libra Gems & Trading Co., Ltd.",
+    },
+  };
+
+  if (isPublicPrice) {
+    offers.price = gemstone.priceAmount;
+  } else {
+    offers.priceSpecification = {
+      "@type": "PriceSpecification",
+      priceCurrency: "USD",
+      description: "B2B Wholesale / Enquiry for Price upon parcel inquiry",
+    };
+  }
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: gemstone.name,
     alternateName: alternateNames,
-    description: gemstone.fullOverview,
+    description: gemstone.fullOverview || gemstone.shortDescription,
     image: imageUrl,
     url: pageUrl,
     sku: gemstone.lotReference,
@@ -342,23 +381,7 @@ export function createGemstoneProductSchema(gemstone: Gemstone) {
       alternateName: "LibraGems",
     },
     additionalProperty: additionalProperties,
-    offers: {
-      "@type": "Offer",
-      url: pageUrl,
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-      priceSpecification: {
-        "@type": "PriceSpecification",
-        priceCurrency: "USD",
-        description: "B2B Wholesale / Price on Application upon parcel inquiry",
-      },
-      seller: {
-        "@type": "Organization",
-        "@id": `${siteUrl}/#organization`,
-        name: "Libra Gems & Trading Co., Ltd.",
-      },
-    },
+    offers,
   };
 }
 

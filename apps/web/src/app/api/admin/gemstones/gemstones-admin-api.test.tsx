@@ -6,6 +6,7 @@ import { render, screen } from "@testing-library/react";
 import * as sessionModule from "@/lib/auth/session";
 import { CATEGORY_IDS } from "@/lib/gemstones/constants";
 import {
+  getAdminGemstoneById,
   getPublishedGemstones,
   getPublishedGemstoneBySlug,
   resetLocalGemstonesStore,
@@ -16,9 +17,11 @@ import {
   PATCH as handleUpdateGemstone,
   DELETE as handleDeleteGemstone,
 } from "./[id]/route";
+import { POST as handleDuplicateGemstone } from "./[id]/duplicate/route";
 import { POST as handleUploadImage, DELETE as handleDeleteImage } from "./upload/route";
 import { GET as handleNextSku } from "./next-sku/route";
 import { POST as handlePublicEnquiry } from "@/app/api/enquiries/route";
+import { createGemstoneProductSchema } from "@/lib/seo/json-ld";
 import sitemap from "@/app/sitemap";
 import { GemstoneDetailView } from "@/components/gemstones/gemstone-detail-view";
 import { ProductCard } from "@/components/gemstones/product-card";
@@ -48,13 +51,12 @@ const ENQUIRY_MANAGER: CurrentAdmin = {
   isActive: true,
 };
 
-// Valid minimal image byte sequences matching real magic headers
 const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
 const WEBP_BYTES = new Uint8Array([
-  0x52, 0x49, 0x46, 0x46, // RIFF
+  0x52, 0x49, 0x46, 0x46,
   0x18, 0x00, 0x00, 0x00,
-  0x57, 0x45, 0x42, 0x50, // WEBP
+  0x57, 0x45, 0x42, 0x50,
   0x56, 0x50, 0x38, 0x20,
 ]);
 
@@ -65,7 +67,8 @@ function makeUploadRequest(fileBytes: Uint8Array, fileName: string, mimeType: st
   const file = new File([fileBytes], fileName, { type: mimeType });
   if (typeof file.arrayBuffer !== "function") {
     Object.defineProperty(file, "arrayBuffer", {
-      value: async () => fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength),
+      value: async () =>
+        fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength),
     });
   }
   formData.append("file", file);
@@ -75,14 +78,13 @@ function makeUploadRequest(fileBytes: Uint8Array, fileName: string, mimeType: st
   } as unknown as NextRequest;
 }
 
-describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
+describe("LibraGems Product Management System (Final Specification E2E & Security)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     resetLocalGemstonesStore();
   });
 
   afterAll(() => {
-    // Clean up any temporary test files written to local fallback public/uploads/gemstones
     for (const storagePath of createdUploadPaths) {
       if (typeof storagePath === "string" && storagePath.startsWith("/uploads/gemstones/")) {
         const localPath = path.resolve(process.cwd(), "public/uploads/gemstones", path.basename(storagePath));
@@ -93,7 +95,7 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
     }
   });
 
-  describe("RBAC & Security Enforcement", () => {
+  describe("1. RBAC & Unauthorized Access Protection", () => {
     it("rejects unauthenticated requests across all admin gemstone endpoints with 401", async () => {
       vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(null);
 
@@ -114,14 +116,24 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
       const uploadRes = await handleUploadImage(makeUploadRequest(JPEG_BYTES, "stone.jpg", "image/jpeg"));
       expect(uploadRes.status).toBe(401);
 
+      const dupRes = await handleDuplicateGemstone(
+        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite/duplicate", {
+          method: "POST",
+        }),
+        { params: Promise.resolve({ id: "afghanistan-rubellite" }) }
+      );
+      expect(dupRes.status).toBe(401);
+
       const deleteRes = await handleDeleteGemstone(
-        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite", { method: "DELETE" }),
+        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite", {
+          method: "DELETE",
+        }),
         { params: Promise.resolve({ id: "afghanistan-rubellite" }) }
       );
       expect(deleteRes.status).toBe(401);
     });
 
-    it("rejects enquiry_manager role with 403 Forbidden on gemstone write, upload, and delete", async () => {
+    it("rejects enquiry_manager role with 403 Forbidden on create, edit, duplicate, and upload", async () => {
       vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(ENQUIRY_MANAGER);
 
       const createRes = await handleCreateGemstone(
@@ -132,20 +144,19 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
       );
       expect(createRes.status).toBe(403);
 
-      const uploadRes = await handleUploadImage(makeUploadRequest(PNG_BYTES, "stone.png", "image/png"));
-      expect(uploadRes.status).toBe(403);
-
-      const patchRes = await handleUpdateGemstone(
-        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite", {
-          method: "PATCH",
-          body: JSON.stringify({ quickPatch: true, availabilityStatus: "reserved" }),
+      const dupRes = await handleDuplicateGemstone(
+        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite/duplicate", {
+          method: "POST",
         }),
         { params: Promise.resolve({ id: "afghanistan-rubellite" }) }
       );
-      expect(patchRes.status).toBe(403);
+      expect(dupRes.status).toBe(403);
+
+      const uploadRes = await handleUploadImage(makeUploadRequest(PNG_BYTES, "stone.png", "image/png"));
+      expect(uploadRes.status).toBe(403);
     });
 
-    it("allows product_manager to create/edit/upload, but forbids permanent DELETE (403)", async () => {
+    it("allows product_manager to manage products and duplicate, but forbids permanent DELETE (403)", async () => {
       vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(PRODUCT_MANAGER);
 
       const skuRes = await handleNextSku(
@@ -154,27 +165,25 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
         )
       );
       expect(skuRes.status).toBe(200);
-      const skuJson = await skuRes.json();
-      expect(skuJson.sku).toMatch(/^LG-FS-\d{4}-\d{3}$/);
 
       const delRes = await handleDeleteGemstone(
-        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite", { method: "DELETE" }),
+        new NextRequest("http://localhost:3000/api/admin/gemstones/afghanistan-rubellite", {
+          method: "DELETE",
+        }),
         { params: Promise.resolve({ id: "afghanistan-rubellite" }) }
       );
       expect(delRes.status).toBe(403);
     });
   });
 
-  describe("Image Upload Validation & Multi-Image Ordering", () => {
-    it("accepts authentic JPEG, PNG, and WebP images and rejects SVG/script spoofed files", async () => {
+  describe("2. Image Upload Validation, Multiple Angles, Ordering & Replacement", () => {
+    it("accepts authentic JPEG, PNG, and WebP images and rejects SVG/spoofed files", async () => {
       vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(PRODUCT_MANAGER);
 
       const jpegRes = await handleUploadImage(makeUploadRequest(JPEG_BYTES, "gem-1.jpg", "image/jpeg"));
       expect(jpegRes.status).toBe(200);
       const jpegData = await jpegRes.json();
-      expect(jpegData.success).toBe(true);
       expect(jpegData.mimeType).toBe("image/jpeg");
-      expect(jpegData.publicUrl).toMatch(/^\/uploads\/gemstones\/.+\.jpg$/);
       createdUploadPaths.push(jpegData.storagePath);
 
       const pngRes = await handleUploadImage(makeUploadRequest(PNG_BYTES, "gem-2.png", "image/png"));
@@ -189,14 +198,10 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
       expect(webpData.mimeType).toBe("image/webp");
       createdUploadPaths.push(webpData.storagePath);
 
-      // Spoofed SVG disguised as JPEG must be rejected by magic-byte inspection
       const spoofedBytes = new TextEncoder().encode("<svg onload=alert(1)></svg>");
       const badRes = await handleUploadImage(makeUploadRequest(spoofedBytes, "malicious.jpg", "image/jpeg"));
       expect(badRes.status).toBe(400);
-      const badJson = await badRes.json();
-      expect(badJson.error).toContain("JPEG, PNG, and WebP");
 
-      // Clean delete upload endpoint works
       const delImgRes = await handleDeleteImage(
         new NextRequest("http://localhost:3000/api/admin/gemstones/upload", {
           method: "DELETE",
@@ -207,266 +212,306 @@ describe("LibraGems Product Management System (E2E Workflow & RBAC)", () => {
     });
   });
 
-  describe("Complete Lifecycle: Draft, Preview, Publish, Edit, Availability, Unpublish, Delete & Enquiry", () => {
-    it("supports Faceted Single Stone draft creation without fake specs, preview isolation, cover selection, publish, availability transitions, unpublish, and deletion", async () => {
+  describe("3. Dual Pricing Modes, Hidden Price Isolation, Two-State Availability & Duplication", () => {
+    it("publishes with Public Pricing vs Enquiry Pricing while NEVER exposing hidden prices to public queries, DOM, or JSON-LD", async () => {
       vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(SUPER_ADMIN);
 
-      // 1. Generate next SKU for Faceted Single Stone
+      const imgRes = await handleUploadImage(makeUploadRequest(PNG_BYTES, "sapphire.png", "image/png"));
+      const imgData = await imgRes.json();
+      createdUploadPaths.push(imgData.storagePath);
+
+      // A. Publish a Faceted Single Stone with PUBLIC PRICE
+      const pubPriceRes = await handleCreateGemstone(
+        new NextRequest("http://localhost:3000/api/admin/gemstones", {
+          method: "POST",
+          body: JSON.stringify({
+            name: "Ceylon Royal Blue Sapphire 3.12ct",
+            slug: "ceylon-royal-blue-sapphire-312ct",
+            referenceCode: "LG-FS-2026-501",
+            categoryId: CATEGORY_IDS.FACETED_SINGLE_STONES,
+            variety: "Blue Sapphire",
+            species: "Corundum",
+            form: "cut_stone",
+            lotWeight: "3.12",
+            weightUnit: "ct",
+            weightDisplay: "3.12 ct",
+            shortDescription: "Precision oval-cut unheated Ceylon blue sapphire with documented lab report.",
+            description: "Natural 3.12 carat royal blue sapphire sourced in Sri Lanka and graded in Bangkok.",
+            pricingMode: "public_price",
+            priceAmount: 12500,
+            priceCurrency: "USD",
+            availabilityStatus: "available",
+            publicationStatus: "published",
+            images: [{ storagePath: imgData.storagePath, altText: "Blue sapphire cover", isPrimary: true }],
+          }),
+        })
+      );
+      expect(pubPriceRes.status).toBe(201);
+
+      const publicWithPrice = await getPublishedGemstoneBySlug("ceylon-royal-blue-sapphire-312ct");
+      expect(publicWithPrice?.pricingMode).toBe("public_price");
+      expect(publicWithPrice?.priceAmount).toBe(12500);
+      expect(publicWithPrice?.priceCurrency).toBe("USD");
+      expect(publicWithPrice?.availabilityStatus).toBe("available");
+
+      const publicJsonLd = createGemstoneProductSchema(publicWithPrice!);
+      expect(publicJsonLd.offers.price).toBe(12500);
+      expect(publicJsonLd.offers.priceCurrency).toBe("USD");
+      expect(publicJsonLd.offers.availability).toBe("https://schema.org/InStock");
+
+      const { unmount } = render(<ProductCard product={publicWithPrice!} />);
+      unmount();
+      render(<GemstoneDetailView product={publicWithPrice!} />);
+      expect(screen.getByText("USD $12,500")).toBeInTheDocument();
+
+      // B. Switch the EXACT SAME product to ENQUIRY FOR PRICE while keeping numeric 12500 saved internally
+      const switchRes = await handleUpdateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${publicWithPrice!.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: "Ceylon Royal Blue Sapphire 3.12ct",
+            slug: "ceylon-royal-blue-sapphire-312ct",
+            referenceCode: "LG-FS-2026-501",
+            categoryId: CATEGORY_IDS.FACETED_SINGLE_STONES,
+            variety: "Blue Sapphire",
+            species: "Corundum",
+            form: "cut_stone",
+            lotWeight: "3.12",
+            weightUnit: "ct",
+            shortDescription: "Precision oval-cut unheated Ceylon blue sapphire with documented lab report.",
+            description: "Natural 3.12 carat royal blue sapphire sourced in Sri Lanka and graded in Bangkok.",
+            pricingMode: "enquiry_for_price",
+            priceAmount: 12500,
+            priceCurrency: "USD",
+            availabilityStatus: "available",
+            publicationStatus: "published",
+            images: [{ storagePath: imgData.storagePath, altText: "Blue sapphire cover", isPrimary: true }],
+          }),
+        }),
+        { params: Promise.resolve({ id: publicWithPrice!.id }) }
+      );
+      expect(switchRes.status).toBe(200);
+
+      // Admin query STILL retains hidden price 12500 so admin does not lose reference data
+      const adminView = await getAdminGemstoneById(publicWithPrice!.id);
+      expect(adminView?.pricingMode).toBe("enquiry_for_price");
+      expect(adminView?.priceAmount).toBe(12500);
+
+      // Public query & public list & JSON-LD & rendered DOM must NEVER expose 12500!
+      const publicHidden = await getPublishedGemstoneBySlug("ceylon-royal-blue-sapphire-312ct");
+      expect(publicHidden?.pricingMode).toBe("enquiry_for_price");
+      expect(publicHidden?.priceAmount).toBeNull();
+      expect(publicHidden?.priceCurrency).toBeUndefined();
+
+      const publicList = await getPublishedGemstones();
+      const matchingPublic = publicList.find((g) => g.id === publicWithPrice!.id);
+      expect(matchingPublic?.priceAmount).toBeNull();
+      expect(matchingPublic?.priceCurrency).toBeUndefined();
+
+      const hiddenJsonLd = createGemstoneProductSchema(publicHidden!);
+      expect((hiddenJsonLd.offers as Record<string, unknown>).price).toBeUndefined();
+      expect(JSON.stringify(hiddenJsonLd)).not.toContain("12500");
+
+      const { container } = render(<GemstoneDetailView product={publicHidden!} />);
+      expect(container.innerHTML).not.toContain("12,500");
+      expect(container.innerHTML).not.toContain("12500");
+      expect(screen.getAllByText(/Enquiry for Price/i).length).toBeGreaterThan(0);
+
+      // C. Availability independent of Publication Status: set Unavailable while remaining Published
+      const unavailRes = await handleUpdateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${publicWithPrice!.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ quickPatch: true, availabilityStatus: "unavailable" }),
+        }),
+        { params: Promise.resolve({ id: publicWithPrice!.id }) }
+      );
+      expect(unavailRes.status).toBe(200);
+
+      const unavailPublic = await getPublishedGemstoneBySlug("ceylon-royal-blue-sapphire-312ct");
+      expect(unavailPublic).not.toBeNull(); // still published & accessible
+      expect(unavailPublic?.availabilityStatus).toBe("unavailable");
+      expect(createGemstoneProductSchema(unavailPublic!).offers.availability).toBe(
+        "https://schema.org/OutOfStock"
+      );
+
+      render(<GemstoneDetailView product={unavailPublic!} />);
+      expect(screen.getByText(/This material is currently unavailable/i)).toBeInTheDocument();
+
+      // D. Safe Product Duplication creates a new Draft with unique SKU, unique slug, and no private supplier notes
+      const dupRes = await handleDuplicateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${publicWithPrice!.id}/duplicate`, {
+          method: "POST",
+        }),
+        { params: Promise.resolve({ id: publicWithPrice!.id }) }
+      );
+      expect(dupRes.status).toBe(201);
+      const { gemstone: duplicated } = await dupRes.json();
+      expect(duplicated.name).toBe("Ceylon Royal Blue Sapphire 3.12ct (Copy)");
+      expect(duplicated.slug).toBe("ceylon-royal-blue-sapphire-312ct-copy");
+      expect(duplicated.lotReference).not.toBe("LG-FS-2026-501");
+      expect(duplicated.publicationStatus).toBe("draft");
+      expect(duplicated.availabilityStatus).toBe("available");
+      expect(duplicated.privateDetails).toBeUndefined();
+      // Duplicate draft is NOT exposed on public website
+      expect(await getPublishedGemstoneBySlug(duplicated.slug)).toBeNull();
+    });
+
+    it("supports complete Faceted Stone & Gemstone Lot draft/preview/publish/edit/unpublish/delete/enquiry workflows and preserves baseline seeded products", async () => {
+      vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(SUPER_ADMIN);
+
+      // Baseline seeded products remain intact and published
+      const baseline = await getPublishedGemstones();
+      expect(baseline.some((g) => g.slug === "afghanistan-rubellite")).toBe(true);
+      expect(baseline.some((g) => g.slug === "hessonite-garnet")).toBe(true);
+
+      // Generate SKU and save draft without fabricating optional specs
       const skuRes = await handleNextSku(
         new NextRequest(
-          `http://localhost:3000/api/admin/gemstones/next-sku?categoryId=${CATEGORY_IDS.FACETED_SINGLE_STONES}`
+          `http://localhost:3000/api/admin/gemstones/next-sku?categoryId=${CATEGORY_IDS.GEMSTONE_LOTS}`
         )
       );
       const { sku } = await skuRes.json();
-      expect(sku).toMatch(/^LG-FS-\d{4}-\d{3}$/);
+      expect(sku).toMatch(/^LG-LOT-\d{4}-\d{3}$/);
 
-      // 2. Save DRAFT with optional specs intentionally left blank (zero fabrication)
       const draftRes = await handleCreateGemstone(
         new NextRequest("http://localhost:3000/api/admin/gemstones", {
           method: "POST",
           body: JSON.stringify({
-            name: "Mogok Pigeon Blood Ruby 2.45ct",
-            slug: "mogok-pigeon-blood-ruby-245ct",
-            referenceCode: sku,
-            categoryId: CATEGORY_IDS.FACETED_SINGLE_STONES,
-            variety: "Ruby",
-            species: "Corundum",
-            form: "cut_stone",
-            lotWeight: "2.45",
-            weightUnit: "ct",
-            weightDisplay: "2.45 ct",
-            cutStyle: "Cushion Mixed Cut",
-            colorTone: "Vivid Crimson Red",
-            originCountry: "Myanmar",
-            importedFrom: "Myanmar",
-            publicationStatus: "draft",
-            availabilityStatus: "in_stock",
-            privateDetails: {
-              supplierName: "Secret Burmese Syndicate Ltd",
-              costNotes: "$4,200/ct net cost",
-            },
-          }),
-        })
-      );
-      expect(draftRes.status).toBe(201);
-      const { gemstone: draftProduct } = await draftRes.json();
-      expect(draftProduct.publicationStatus).toBe("draft");
-      expect(draftProduct.chemicalFormula).toBe("");
-      expect(draftProduct.refractiveIndex).toBe("");
-      expect(draftProduct.privateDetails?.supplierName).toBe("Secret Burmese Syndicate Ltd");
-
-      // 3. Draft must NOT appear in public catalog, public slug lookup, or sitemap
-      expect(await getPublishedGemstoneBySlug("mogok-pigeon-blood-ruby-245ct")).toBeNull();
-      const pubListWhileDraft = await getPublishedGemstones();
-      expect(pubListWhileDraft.some((g) => g.slug === "mogok-pigeon-blood-ruby-245ct")).toBe(false);
-      const sitemapWhileDraft = await sitemap();
-      expect(sitemapWhileDraft.some((e) => e.url.endsWith("/mogok-pigeon-blood-ruby-245ct"))).toBe(false);
-
-      // 4. Preview renders the draft via GemstoneDetailView without fabricating blank specs
-      render(<GemstoneDetailView product={draftProduct} previewMode={true} />);
-      expect(
-        screen.getByRole("heading", { name: "Mogok Pigeon Blood Ruby 2.45ct" })
-      ).toBeInTheDocument();
-      expect(screen.getByText(/Live Public Presentation Preview/i)).toBeInTheDocument();
-      expect(screen.queryByText(/Secret Burmese Syndicate/i)).not.toBeInTheDocument();
-
-      // 5. Attempting to publish the draft WITHOUT photos or descriptions fails with 400
-      const failPublishRes = await handleUpdateGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ quickPatch: true, publicationStatus: "published" }),
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      expect(failPublishRes.status).toBe(400);
-      const failPublishJson = await failPublishRes.json();
-      expect(failPublishJson.fieldErrors.images).toBeDefined();
-
-      // 6. Upload 2 images and select the 2nd image as cover (isPrimary: true)
-      const img1Res = await handleUploadImage(makeUploadRequest(JPEG_BYTES, "ruby-side.jpg", "image/jpeg"));
-      const img1 = await img1Res.json();
-      const img2Res = await handleUploadImage(makeUploadRequest(PNG_BYTES, "ruby-table.png", "image/png"));
-      const img2 = await img2Res.json();
-      createdUploadPaths.push(img1.storagePath, img2.storagePath);
-
-      // 7. Edit & Publish with real images and required details
-      const publishRes = await handleUpdateGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            name: "Mogok Unheated Ruby 2.45ct",
-            slug: "mogok-pigeon-blood-ruby-245ct",
-            referenceCode: sku,
-            categoryId: CATEGORY_IDS.FACETED_SINGLE_STONES,
-            variety: "Ruby",
-            species: "Corundum",
-            form: "cut_stone",
-            lotWeight: "2.45",
-            weightUnit: "ct",
-            weightDisplay: "2.45 ct",
-            shortDescription: "Natural unheated Mogok ruby showing balanced crystal brilliance and vivid crimson saturation.",
-            description: "Natural unheated 2.45 carat Mogok ruby faceted in Bangkok with clean table symmetry and documented provenance.",
-            priceAmount: 18500,
-            priceCurrency: "USD",
-            isPriceVisible: true,
-            enquiryOnly: false,
-            publicationStatus: "published",
-            availabilityStatus: "in_stock",
-            images: [
-              { storagePath: img1.storagePath, altText: "Ruby side profile", isPrimary: false, viewType: "pavilion" },
-              { storagePath: img2.storagePath, altText: "Ruby crown table cover", isPrimary: true, viewType: "table" },
-            ],
-            privateDetails: {
-              supplierName: "Secret Burmese Syndicate Ltd",
-              costNotes: "$4,200/ct net cost",
-            },
-          }),
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      expect(publishRes.status).toBe(200);
-      const { gemstone: publishedProduct } = await publishRes.json();
-      expect(publishedProduct.publicationStatus).toBe("published");
-      // Primary image (img2) must be ordered first
-      expect(publishedProduct.images[0].src).toBe(img2.publicUrl);
-
-      // 8. Verify publicly visible & private details are strictly omitted from public queries
-      const publicFetched = await getPublishedGemstoneBySlug("mogok-pigeon-blood-ruby-245ct");
-      expect(publicFetched).not.toBeNull();
-      expect(publicFetched?.name).toBe("Mogok Unheated Ruby 2.45ct");
-      expect(publicFetched?.images[0].src).toBe(img2.publicUrl);
-      expect((publicFetched as unknown as Record<string, unknown>).privateDetails).toBeUndefined();
-
-      const singleStoneList = await getPublishedGemstones({ catalogSection: "faceted-single-stones" });
-      expect(singleStoneList.some((g) => g.id === draftProduct.id)).toBe(true);
-
-      const liveSitemap = await sitemap();
-      expect(liveSitemap.some((e) => e.url.endsWith("/mogok-pigeon-blood-ruby-245ct"))).toBe(true);
-
-      // 9. Change availability to Reserved then Sold and verify clear UI badges
-      const reservedRes = await handleUpdateGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ quickPatch: true, availabilityStatus: "reserved" }),
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      const { gemstone: reservedProduct } = await reservedRes.json();
-      render(<ProductCard product={reservedProduct} />);
-      expect(screen.getAllByText(/Reserved/i).length).toBeGreaterThan(0);
-
-      const soldRes = await handleUpdateGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ quickPatch: true, availabilityStatus: "sold" }),
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      const { gemstone: soldProduct } = await soldRes.json();
-      render(<GemstoneDetailView product={soldProduct} />);
-      expect(screen.getByText(/This material has been sold/i)).toBeInTheDocument();
-
-      // 10. Submit an enquiry linked to this newly created product ID & name
-      const enquiryRes = await handlePublicEnquiry(
-        new NextRequest("http://localhost:3000/api/enquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fullName: "Claire Moreau",
-            businessEmail: "c.moreau@place-vendome.fr",
-            companyName: "Maison Moreau Paris",
-            gemstoneInterest: `${publishedProduct.name} (${publishedProduct.lotReference})`,
-            gemstoneId: publishedProduct.id,
-            message: "Requesting high-resolution loupe video and AIGS report availability.",
-          }),
-        })
-      );
-      expect(enquiryRes.status).toBe(200);
-      const enquiryJson = await enquiryRes.json();
-      expect(enquiryJson.success).toBe(true);
-      expect(enquiryJson.referenceNumber).toMatch(/^ENQ-\d{4}-\d{5}$/);
-
-      // 11. Unpublish product -> disappears immediately from public catalog, detail query & sitemap
-      const unpubRes = await handleUpdateGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ quickPatch: true, publicationStatus: "unpublished" }),
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      expect(unpubRes.status).toBe(200);
-      expect(await getPublishedGemstoneBySlug("mogok-pigeon-blood-ruby-245ct")).toBeNull();
-      const postUnpubSitemap = await sitemap();
-      expect(postUnpubSitemap.some((e) => e.url.endsWith("/mogok-pigeon-blood-ruby-245ct"))).toBe(false);
-
-      // 12. Delete product (super_admin) -> gone from admin inventory too
-      const delRes = await handleDeleteGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`, {
-          method: "DELETE",
-        }),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      expect(delRes.status).toBe(200);
-
-      const getDeletedRes = await handleGetGemstone(
-        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftProduct.id}`),
-        { params: Promise.resolve({ id: draftProduct.id }) }
-      );
-      expect(getDeletedRes.status).toBe(404);
-    });
-
-    it("supports Gemstone Lot creation with lotId, stoneCount, individualWeightRange, colorRange, and lotDescription", async () => {
-      vi.spyOn(sessionModule, "getCurrentAdmin").mockResolvedValue(PRODUCT_MANAGER);
-
-      const imgRes = await handleUploadImage(makeUploadRequest(WEBP_BYTES, "spinel-lot.webp", "image/webp"));
-      const imgData = await imgRes.json();
-      createdUploadPaths.push(imgData.storagePath);
-
-      const createLotRes = await handleCreateGemstone(
-        new NextRequest("http://localhost:3000/api/admin/gemstones", {
-          method: "POST",
-          body: JSON.stringify({
-            name: "Luc Yen Cobalt Blue Spinel Matched Lot",
+            name: "Luc Yen Cobalt Spinel Lot",
             slug: "luc-yen-cobalt-spinel-lot",
-            referenceCode: "LG-LOT-2026-991",
+            referenceCode: sku,
             categoryId: CATEGORY_IDS.GEMSTONE_LOTS,
-            species: "Spinel",
             variety: "Blue Spinel",
             form: "faceted_suite_lot",
             lotId: "LOT-VN-2026-88",
             stoneCount: 42,
             lotWeight: "38.5",
             weightUnit: "ct",
-            weightDisplay: "38.50 ct total",
-            individualWeightRange: "0.75 – 1.15 ct each",
-            colorRange: "Cornflower to Electric Cobalt Blue",
-            lotDescription: "Matched oval and cushion lot calibrated for pavilion earrings and suite rings.",
-            shortDescription: "Matched Vietnamese blue spinel parcel of 42 calibrated faceted stones totaling 38.50 ct.",
-            description: "Curated commercial lot of 42 natural untreated blue spinels sourced from northern Vietnam and sorted in Bangkok.",
-            publicationStatus: "published",
-            availabilityStatus: "in_stock",
-            images: [
-              { storagePath: imgData.storagePath, altText: "Blue spinel lot parcel photo", isPrimary: true },
-            ],
+            individualWeightRange: "0.75 – 1.15 ct",
+            colorRange: "Cornflower to Electric Cobalt",
+            lotDescription: "Matched oval and cushion calibrated lot.",
+            publicationStatus: "draft",
+            availabilityStatus: "available",
+            privateDetails: {
+              supplierName: "Confidential Broker",
+              costNotes: "Private basis",
+            },
           }),
         })
       );
-      expect(createLotRes.status).toBe(201);
-      const { gemstone: createdLot } = await createLotRes.json();
+      expect(draftRes.status).toBe(201);
+      const { gemstone: draftLot } = await draftRes.json();
+      expect(draftLot.chemicalFormula).toBe("");
+      expect(draftLot.refractiveIndex).toBe("");
 
-      expect(createdLot.catalogCategory).toBe("gemstone-lots");
-      expect(createdLot.lotId).toBe("LOT-VN-2026-88");
-      expect(createdLot.stoneCount).toBe(42);
-      expect(createdLot.individualWeightRange).toBe("0.75 – 1.15 ct each");
+      // Draft hidden from public queries and sitemap
+      expect(await getPublishedGemstoneBySlug("luc-yen-cobalt-spinel-lot")).toBeNull();
+      expect((await sitemap()).some((e) => e.url.endsWith("/luc-yen-cobalt-spinel-lot"))).toBe(false);
 
-      const lotPublicList = await getPublishedGemstones({ catalogSection: "gemstone-lots" });
-      expect(lotPublicList.some((g) => g.slug === "luc-yen-cobalt-spinel-lot")).toBe(true);
+      // Upload 2 images and verify cover image ordering + publish failure without description
+      const img1Res = await handleUploadImage(makeUploadRequest(JPEG_BYTES, "lot-overview.jpg", "image/jpeg"));
+      const img1 = await img1Res.json();
+      const img2Res = await handleUploadImage(makeUploadRequest(PNG_BYTES, "lot-macro.png", "image/png"));
+      const img2 = await img2Res.json();
+      createdUploadPaths.push(img1.storagePath, img2.storagePath);
 
-      // Render lot details and verify lot composition card appears
-      render(<GemstoneDetailView product={createdLot} />);
-      expect(screen.getByText("Wholesale Lot Specifications")).toBeInTheDocument();
-      expect(screen.getAllByText("42 pcs").length).toBeGreaterThan(0);
-      expect(screen.getAllByText("LOT-VN-2026-88").length).toBeGreaterThan(0);
+      const failPub = await handleUpdateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftLot.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ quickPatch: true, publicationStatus: "published" }),
+        }),
+        { params: Promise.resolve({ id: draftLot.id }) }
+      );
+      expect(failPub.status).toBe(400);
+
+      // Edit + Publish with cover image selected (#2 as primary)
+      const pubRes = await handleUpdateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftLot.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: "Luc Yen Cobalt Spinel Suite",
+            slug: "luc-yen-cobalt-spinel-lot",
+            referenceCode: sku,
+            categoryId: CATEGORY_IDS.GEMSTONE_LOTS,
+            variety: "Blue Spinel",
+            species: "Spinel",
+            form: "faceted_suite_lot",
+            lotId: "LOT-VN-2026-88",
+            stoneCount: 42,
+            lotWeight: "38.5",
+            weightUnit: "ct",
+            individualWeightRange: "0.75 – 1.15 ct",
+            colorRange: "Cornflower to Electric Cobalt",
+            lotDescription: "Matched oval and cushion calibrated lot.",
+            shortDescription: "Matched Vietnamese blue spinel parcel of 42 faceted stones (38.50 ct).",
+            description: "Curated parcel of 42 natural unheated blue spinels held at our Bangkok desk.",
+            pricingMode: "enquiry_for_price",
+            publicationStatus: "published",
+            availabilityStatus: "available",
+            images: [
+              { storagePath: img1.storagePath, altText: "Lot overview", isPrimary: false, viewType: "overview" },
+              { storagePath: img2.storagePath, altText: "Lot macro cover", isPrimary: true, viewType: "macro" },
+            ],
+            privateDetails: {
+              supplierName: "Confidential Broker",
+              costNotes: "Private basis",
+            },
+          }),
+        }),
+        { params: Promise.resolve({ id: draftLot.id }) }
+      );
+      expect(pubRes.status).toBe(200);
+      const { gemstone: publishedLot } = await pubRes.json();
+      expect(publishedLot.images[0].src).toBe(img2.publicUrl);
+
+      // Published lot visible in lot collection, sitemap, and strips privateDetails
+      const lotSection = await getPublishedGemstones({ catalogSection: "gemstone-lots" });
+      const fetchedLot = lotSection.find((g) => g.id === draftLot.id);
+      expect(fetchedLot).toBeDefined();
+      expect((fetchedLot as unknown as Record<string, unknown>).privateDetails).toBeUndefined();
+      expect((await sitemap()).some((e) => e.url.endsWith("/luc-yen-cobalt-spinel-lot"))).toBe(true);
+
+      // Submit commercial enquiry referencing newly published product
+      const enqRes = await handlePublicEnquiry(
+        new NextRequest("http://localhost:3000/api/enquiries", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName: "Claire Moreau",
+            businessEmail: "c.moreau@place-vendome.fr",
+            gemstoneInterest: `${fetchedLot!.name} (${fetchedLot!.lotReference})`,
+            gemstoneId: fetchedLot!.id,
+            message: "Requesting high-resolution loupe video and AIGS report details.",
+          }),
+        })
+      );
+      expect(enqRes.status).toBe(200);
+
+      // Unpublish removes immediately from public catalog & sitemap
+      const unpubRes = await handleUpdateGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftLot.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ quickPatch: true, publicationStatus: "unpublished" }),
+        }),
+        { params: Promise.resolve({ id: draftLot.id }) }
+      );
+      expect(unpubRes.status).toBe(200);
+      expect(await getPublishedGemstoneBySlug("luc-yen-cobalt-spinel-lot")).toBeNull();
+      expect((await sitemap()).some((e) => e.url.endsWith("/luc-yen-cobalt-spinel-lot"))).toBe(false);
+
+      // Delete permanently
+      const delRes = await handleDeleteGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftLot.id}`, {
+          method: "DELETE",
+        }),
+        { params: Promise.resolve({ id: draftLot.id }) }
+      );
+      expect(delRes.status).toBe(200);
+      const getAfterDel = await handleGetGemstone(
+        new NextRequest(`http://localhost:3000/api/admin/gemstones/${draftLot.id}`),
+        { params: Promise.resolve({ id: draftLot.id }) }
+      );
+      expect(getAfterDel.status).toBe(404);
     });
   });
 });

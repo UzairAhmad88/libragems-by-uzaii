@@ -124,8 +124,16 @@ export async function PATCH(
           : undefined;
       const avail =
         typeof json.availabilityStatus === "string" &&
-        ["in_stock", "reserved", "sold", "archived"].includes(json.availabilityStatus)
-          ? (json.availabilityStatus as "in_stock" | "reserved" | "sold" | "archived")
+        ["available", "unavailable", "in_stock", "reserved", "sold", "archived"].includes(
+          json.availabilityStatus
+        )
+          ? (json.availabilityStatus as
+              | "available"
+              | "unavailable"
+              | "in_stock"
+              | "reserved"
+              | "sold"
+              | "archived")
           : undefined;
 
       if (!pub && !avail) {

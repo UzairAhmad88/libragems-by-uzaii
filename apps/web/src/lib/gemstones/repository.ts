@@ -68,6 +68,7 @@ const PUBLIC_GEMSTONE_COLUMNS = [
   "certification_note",
   "availability_status",
   "publication_status",
+  "pricing_mode",
   "price_type",
   "price_amount",
   "price_currency",
@@ -109,7 +110,29 @@ export function resetLocalGemstonesStore() {
 function stripPrivateDetails(record: AdminGemstoneRecord): GemstoneProduct {
   const { privateDetails: _omitted, ...publicProduct } = record;
   void _omitted;
-  return publicProduct;
+  const pricingMode: "public_price" | "enquiry_for_price" =
+    publicProduct.pricingMode === "public_price" ||
+    (Boolean(publicProduct.isPriceVisible) && publicProduct.enquiryOnly === false)
+      ? "public_price"
+      : "enquiry_for_price";
+
+  if (pricingMode !== "public_price") {
+    return {
+      ...publicProduct,
+      pricingMode: "enquiry_for_price",
+      isPriceVisible: false,
+      enquiryOnly: true,
+      priceAmount: null,
+      priceCurrency: undefined,
+    };
+  }
+
+  return {
+    ...publicProduct,
+    pricingMode: "public_price",
+    isPriceVisible: true,
+    enquiryOnly: false,
+  };
 }
 
 async function fetchCategoriesMap(
@@ -334,7 +357,9 @@ export async function listAdminGemstones(
     );
 
     records = typedRows.map((row) =>
-      mapDbRowToGemstoneProduct(row, imgMap.get(row.id) || [], catMap)
+      mapDbRowToGemstoneProduct(row, imgMap.get(row.id) || [], catMap, {
+        includeHiddenPrice: true,
+      })
     );
   } else {
     records = [...getLocalStore()].sort((a, b) =>
@@ -415,7 +440,8 @@ export async function getAdminGemstoneById(
     const mapped: AdminGemstoneRecord = mapDbRowToGemstoneProduct(
       typedRow,
       imgMap.get(typedRow.id) || [],
-      catMap
+      catMap,
+      { includeHiddenPrice: true }
     );
 
     const { data: priv } = await client
@@ -525,15 +551,16 @@ function buildDbPayloadFromInput(input: GemstoneUpsertInput, adminId: string, is
     availability_status: input.availabilityStatus,
     publication_status: input.publicationStatus,
     is_published: input.publicationStatus === "published",
+    pricing_mode: input.pricingMode,
     price_type:
-      input.isPriceVisible && !input.enquiryOnly && input.priceAmount
+      input.pricingMode === "public_price" && input.priceAmount
         ? "fixed_wholesale"
         : "price_on_application",
     price_amount: input.priceAmount,
     price_currency: input.priceCurrency,
-    is_price_visible: input.isPriceVisible,
-    enquiry_only: input.enquiryOnly,
-    price_on_application: input.enquiryOnly || !input.isPriceVisible,
+    is_price_visible: input.pricingMode === "public_price",
+    enquiry_only: input.pricingMode !== "public_price",
+    price_on_application: input.pricingMode !== "public_price",
     lot_id: input.lotId,
     stone_count: input.stoneCount,
     individual_weight_range: input.individualWeightRange,
@@ -741,15 +768,16 @@ export async function createAdminGemstone(
     certification_note: input.certificationNote ?? null,
     availability_status: input.availabilityStatus,
     publication_status: input.publicationStatus,
+    pricing_mode: input.pricingMode,
     price_type:
-      input.isPriceVisible && !input.enquiryOnly && input.priceAmount
+      input.pricingMode === "public_price" && input.priceAmount
         ? "fixed_wholesale"
         : "price_on_application",
     price_amount: input.priceAmount,
     price_currency: input.priceCurrency,
-    is_price_visible: input.isPriceVisible,
-    enquiry_only: input.enquiryOnly,
-    price_on_application: input.enquiryOnly || !input.isPriceVisible,
+    is_price_visible: input.pricingMode === "public_price",
+    enquiry_only: input.pricingMode !== "public_price",
+    price_on_application: input.pricingMode !== "public_price",
     lot_id: input.lotId ?? null,
     stone_count: input.stoneCount,
     individual_weight_range: input.individualWeightRange ?? null,
@@ -786,7 +814,9 @@ export async function createAdminGemstone(
   }
 
   const record: AdminGemstoneRecord = {
-    ...mapDbRowToGemstoneProduct(syntheticRow, syntheticImages, catMap),
+    ...mapDbRowToGemstoneProduct(syntheticRow, syntheticImages, catMap, {
+      includeHiddenPrice: true,
+    }),
     catalogCategory: resolveCatalogSection(
       input.categoryId,
       catOption?.slug,
@@ -873,10 +903,30 @@ export async function updateAdminGemstone(
       }
     }
 
-    // Cleanup removed storage objects from bucket
+  if (normalizedImages.length > 0) {
+    // Cleanup removed storage objects only if no other product still references them
     if (removedStoragePaths.length > 0) {
-      await client.storage.from(GEMSTONE_STORAGE_BUCKET).remove(removedStoragePaths);
+      const { data: sharedRefs } = await client
+        .from("gemstone_images")
+        .select("storage_path")
+        .in("storage_path", removedStoragePaths);
+      const stillUsed = new Set((sharedRefs || []).map((r) => r.storage_path));
+      const safeToRemove = removedStoragePaths.filter((p) => !stillUsed.has(p));
+      if (safeToRemove.length > 0) {
+        await client.storage.from(GEMSTONE_STORAGE_BUCKET).remove(safeToRemove);
+      }
     }
+  } else if (removedStoragePaths.length > 0) {
+    const { data: sharedRefs } = await client
+      .from("gemstone_images")
+      .select("storage_path")
+      .in("storage_path", removedStoragePaths);
+    const stillUsed = new Set((sharedRefs || []).map((r) => r.storage_path));
+    const safeToRemove = removedStoragePaths.filter((p) => !stillUsed.has(p));
+    if (safeToRemove.length > 0) {
+      await client.storage.from(GEMSTONE_STORAGE_BUCKET).remove(safeToRemove);
+    }
+  }
 
     if (input.privateDetails) {
       await client.from("gemstone_private_details").upsert({
@@ -968,15 +1018,16 @@ export async function updateAdminGemstone(
     certification_note: input.certificationNote ?? null,
     availability_status: input.availabilityStatus,
     publication_status: input.publicationStatus,
+    pricing_mode: input.pricingMode,
     price_type:
-      input.isPriceVisible && !input.enquiryOnly && input.priceAmount
+      input.pricingMode === "public_price" && input.priceAmount
         ? "fixed_wholesale"
         : "price_on_application",
     price_amount: input.priceAmount,
     price_currency: input.priceCurrency,
-    is_price_visible: input.isPriceVisible,
-    enquiry_only: input.enquiryOnly,
-    price_on_application: input.enquiryOnly || !input.isPriceVisible,
+    is_price_visible: input.pricingMode === "public_price",
+    enquiry_only: input.pricingMode !== "public_price",
+    price_on_application: input.pricingMode !== "public_price",
     lot_id: input.lotId ?? null,
     stone_count: input.stoneCount,
     individual_weight_range: input.individualWeightRange ?? null,
@@ -1009,7 +1060,9 @@ export async function updateAdminGemstone(
     CORE_CATEGORY_OPTIONS.map((c) => [c.id, { id: c.id, slug: c.slug, name: c.name }])
   );
   const updatedRecord: AdminGemstoneRecord = {
-    ...mapDbRowToGemstoneProduct(syntheticRow, syntheticImages, catMap),
+    ...mapDbRowToGemstoneProduct(syntheticRow, syntheticImages, catMap, {
+      includeHiddenPrice: true,
+    }),
     catalogCategory: resolveCatalogSection(
       input.categoryId,
       catOption?.slug,
@@ -1041,7 +1094,7 @@ export async function patchAdminGemstoneStatus(
   idOrSlug: string,
   patch: {
     publicationStatus?: "draft" | "published" | "unpublished";
-    availabilityStatus?: "in_stock" | "reserved" | "sold" | "archived";
+    availabilityStatus?: "available" | "unavailable" | "in_stock" | "reserved" | "sold" | "archived";
   },
   adminId: string
 ): Promise<AdminGemstoneRecord> {
@@ -1051,7 +1104,9 @@ export async function patchAdminGemstoneStatus(
   }
 
   const nextPub = patch.publicationStatus ?? existing.publicationStatus ?? "draft";
-  const nextAvail = patch.availabilityStatus ?? existing.availabilityStatus ?? "in_stock";
+  const rawNextAvail = patch.availabilityStatus ?? existing.availabilityStatus ?? "available";
+  const nextAvail =
+    rawNextAvail === "available" || rawNextAvail === "in_stock" ? "available" : "unavailable";
 
   if (isSupabaseConfigured()) {
     const client = isSupabaseAdminConfigured() ? createAdminClient() : null;
@@ -1135,7 +1190,15 @@ export async function deleteAdminGemstone(
     }
 
     if (storagePaths.length > 0) {
-      await client.storage.from(GEMSTONE_STORAGE_BUCKET).remove(storagePaths);
+      const { data: sharedRefs } = await client
+        .from("gemstone_images")
+        .select("storage_path")
+        .in("storage_path", storagePaths);
+      const stillUsed = new Set((sharedRefs || []).map((r) => r.storage_path));
+      const safeToRemove = storagePaths.filter((p) => !stillUsed.has(p));
+      if (safeToRemove.length > 0) {
+        await client.storage.from(GEMSTONE_STORAGE_BUCKET).remove(safeToRemove);
+      }
     }
 
     await logAdminGemstoneActivity(
@@ -1153,6 +1216,55 @@ export async function deleteAdminGemstone(
   const store = getLocalStore();
   localStoreHolder.__libraLocalGemstonesStore = store.filter((g) => g.id !== existing.id);
   return { deletedId: existing.id, referenceCode: existing.lotReference };
+}
+
+/**
+ * ADMIN MUTATION: Creates a safe Draft copy of an existing product with a new unique SKU and slug.
+ * Intentionally omits internal supplier notes so sensitive cost memos aren't accidentally carried over.
+ */
+export async function duplicateAdminGemstone(
+  idOrSlug: string,
+  adminId: string
+): Promise<AdminGemstoneRecord> {
+  const existing = await getAdminGemstoneById(idOrSlug);
+  if (!existing) {
+    throw new Error("Source gemstone product not found.");
+  }
+
+  const categoryId = existing.categoryId || CATEGORY_IDS.FACETED_SINGLE_STONES;
+  const nextSku = await getNextGeneratedSku(categoryId);
+
+  let existingSlugs: Set<string>;
+  if (isSupabaseConfigured()) {
+    const client = isSupabaseAdminConfigured() ? createAdminClient() : await createClient();
+    const { data } = client ? await client.from("gemstones").select("slug") : { data: [] };
+    existingSlugs = new Set((data || []).map((r) => r.slug));
+  } else {
+    existingSlugs = new Set(getLocalStore().map((g) => g.slug));
+  }
+
+  const baseCopySlug = `${existing.slug.replace(/-copy(-\d+)?$/, "")}-copy`;
+  let candidateSlug = baseCopySlug;
+  let counter = 2;
+  while (existingSlugs.has(candidateSlug)) {
+    candidateSlug = `${baseCopySlug}-${counter++}`;
+  }
+
+  const baseInput = buildGemstoneUpsertInputFromRecord(existing);
+  return createAdminGemstone(
+    {
+      ...baseInput,
+      name: `${existing.name} (Copy)`,
+      slug: candidateSlug,
+      referenceCode: nextSku,
+      publicationStatus: "draft",
+      availabilityStatus: "available",
+      isFeatured: false,
+      lotId: existing.lotId ? `${existing.lotId}-COPY` : null,
+      privateDetails: undefined,
+    },
+    adminId
+  );
 }
 
 export function buildGemstoneUpsertInputFromRecord(record: AdminGemstoneRecord): GemstoneUpsertInput {
@@ -1198,12 +1310,23 @@ export function buildGemstoneUpsertInputFromRecord(record: AdminGemstoneRecord):
     availableLabs: record.certification.availableLabs || [],
     certificationMemoReference: record.certification.memoReference || null,
     certificationNote: record.certification.note || null,
-    availabilityStatus: record.availabilityStatus || "in_stock",
+    availabilityStatus:
+      record.availabilityStatus === "unavailable" ||
+      record.availabilityStatus === "reserved" ||
+      record.availabilityStatus === "sold" ||
+      record.availabilityStatus === "archived"
+        ? "unavailable"
+        : "available",
     publicationStatus: record.publicationStatus || "draft",
+    pricingMode:
+      record.pricingMode ||
+      (record.isPriceVisible && !record.enquiryOnly ? "public_price" : "enquiry_for_price"),
     priceAmount: record.priceAmount ?? null,
     priceCurrency: record.priceCurrency || "USD",
-    isPriceVisible: record.isPriceVisible ?? false,
-    enquiryOnly: record.enquiryOnly ?? true,
+    isPriceVisible:
+      record.pricingMode === "public_price" || Boolean(record.isPriceVisible && !record.enquiryOnly),
+    enquiryOnly:
+      record.pricingMode ? record.pricingMode !== "public_price" : record.enquiryOnly ?? true,
     moq: record.moq || null,
     isFeatured: record.isFeatured ?? false,
     displayOrder: 0,

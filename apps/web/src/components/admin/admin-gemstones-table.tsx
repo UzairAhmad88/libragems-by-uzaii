@@ -16,11 +16,15 @@ import {
   CheckCircle2,
   Globe,
   EyeOff,
+  Copy,
 } from "lucide-react";
 import { AdminGemstoneRecord } from "@/lib/gemstones/mapper";
 import {
   AVAILABILITY_STATUS_OPTIONS,
   CORE_CATEGORY_OPTIONS,
+  CURRENCY_OPTIONS,
+  isProductAvailable,
+  normalizeAvailabilityStatus,
   PUBLICATION_STATUS_OPTIONS,
 } from "@/lib/gemstones/constants";
 import { AdminRole } from "@/types/database.types";
@@ -97,8 +101,8 @@ export function AdminGemstonesTable({
       }
 
       if (availabilityFilter !== "all") {
-        const avail = gem.availabilityStatus || "in_stock";
-        if (avail !== availabilityFilter) return false;
+        const normalizedAvail = normalizeAvailabilityStatus(gem.availabilityStatus);
+        if (normalizedAvail !== availabilityFilter) return false;
       }
 
       return true;
@@ -111,9 +115,7 @@ export function AdminGemstonesTable({
       published: gemstones.filter((g) => g.publicationStatus === "published").length,
       drafts: gemstones.filter((g) => (g.publicationStatus || "draft") === "draft").length,
       unpublished: gemstones.filter((g) => g.publicationStatus === "unpublished").length,
-      reservedOrSold: gemstones.filter(
-        (g) => g.availabilityStatus === "reserved" || g.availabilityStatus === "sold"
-      ).length,
+      unavailableCount: gemstones.filter((g) => !isProductAvailable(g.availabilityStatus)).length,
     };
   }, [gemstones]);
 
@@ -121,7 +123,7 @@ export function AdminGemstonesTable({
     gem: AdminGemstoneRecord,
     patch: {
       publicationStatus?: "draft" | "published" | "unpublished";
-      availabilityStatus?: "in_stock" | "reserved" | "sold" | "archived";
+      availabilityStatus?: "available" | "unavailable";
     }
   ) => {
     setBusyId(gem.id);
@@ -148,6 +150,34 @@ export function AdminGemstonesTable({
       }
     } catch {
       setFeedback({ type: "error", message: "Network error updating product status." });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicate = async (gem: AdminGemstoneRecord) => {
+    setBusyId(gem.id);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/gemstones/${encodeURIComponent(gem.id)}/duplicate`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.gemstone) {
+        setFeedback({
+          type: "error",
+          message: data.error || "Failed to duplicate product.",
+        });
+      } else {
+        setGemstones((prev) => [data.gemstone, ...prev]);
+        setFeedback({
+          type: "success",
+          message: `Created draft duplicate ${data.gemstone.lotReference} (${data.gemstone.name}).`,
+        });
+        router.refresh();
+      }
+    } catch {
+      setFeedback({ type: "error", message: "Network error duplicating product." });
     } finally {
       setBusyId(null);
     }
@@ -200,16 +230,28 @@ export function AdminGemstonesTable({
   };
 
   const availabilityBadge = (status?: string) => {
-    switch (status) {
-      case "reserved":
-        return "bg-amber-50 text-amber-900 border-amber-300";
-      case "sold":
-        return "bg-red-50 text-red-800 border-red-200";
-      case "archived":
-        return "bg-stone/15 text-stone border-border";
-      default:
-        return "bg-forest/10 text-forest-deep border-forest/20";
+    return isProductAvailable(status)
+      ? "bg-forest/10 text-forest-deep border-forest/20"
+      : "bg-stone/15 text-stone border-border";
+  };
+
+  const formatAdminPricing = (gem: AdminGemstoneRecord) => {
+    const isPublicPrice =
+      gem.pricingMode === "public_price" || (Boolean(gem.isPriceVisible) && gem.enquiryOnly === false);
+    if (isPublicPrice && typeof gem.priceAmount === "number" && gem.priceAmount > 0) {
+      const curr = CURRENCY_OPTIONS.find((c) => c.value === (gem.priceCurrency || "USD"));
+      const symbol = curr?.symbol || "$";
+      return {
+        isPublic: true,
+        label: "Public Price",
+        value: `${gem.priceCurrency || "USD"} ${symbol}${gem.priceAmount.toLocaleString("en-US")}`,
+      };
     }
+    return {
+      isPublic: false,
+      label: "Enquiry for Price",
+      value: gem.priceAmount ? `Admin ref: ${gem.priceCurrency || "USD"} ${gem.priceAmount.toLocaleString("en-US")}` : "Price hidden publicly",
+    };
   };
 
   const formatUpdatedDate = (iso?: string) => {
@@ -255,10 +297,10 @@ export function AdminGemstonesTable({
         </div>
         <div className="rounded-xl border border-border bg-white p-3.5 shadow-subtle col-span-2 sm:col-span-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-stone">
-            Reserved / Sold
+            Unavailable
           </span>
           <p className="mt-1 font-serif text-2xl font-medium text-forest-deep">
-            {stats.reservedOrSold}
+            {stats.unavailableCount}
           </p>
         </div>
       </div>
@@ -393,9 +435,9 @@ export function AdminGemstonesTable({
                   <th className="p-3.5">Product</th>
                   <th className="p-3.5">SKU</th>
                   <th className="p-3.5">Category</th>
+                  <th className="p-3.5">Pricing</th>
                   <th className="p-3.5">Publication</th>
                   <th className="p-3.5">Availability</th>
-                  <th className="p-3.5">Last Updated</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -408,7 +450,8 @@ export function AdminGemstonesTable({
                       ? "Faceted Single Stones"
                       : "Gemstone Lots");
                   const pubStatus = gem.publicationStatus || "draft";
-                  const availStatus = gem.availabilityStatus || "in_stock";
+                  const availStatus = normalizeAvailabilityStatus(gem.availabilityStatus);
+                  const pricingInfo = formatAdminPricing(gem);
                   const isBusy = busyId === gem.id;
 
                   return (
@@ -451,6 +494,22 @@ export function AdminGemstonesTable({
                         </span>
                       </td>
 
+                      {/* Pricing Mode */}
+                      <td className="p-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                            pricingInfo.isPublic
+                              ? "bg-champagne/25 text-forest-deep border-champagne/50"
+                              : "bg-ivory text-stone border-border"
+                          }`}
+                        >
+                          {pricingInfo.label}
+                        </span>
+                        <span className="block text-[10px] text-stone mt-0.5">
+                          {pricingInfo.value}
+                        </span>
+                      </td>
+
                       {/* Publication Status */}
                       <td className="p-3.5 whitespace-nowrap">
                         <span
@@ -459,6 +518,9 @@ export function AdminGemstonesTable({
                           )}`}
                         >
                           {pubStatus}
+                        </span>
+                        <span className="block text-[10px] text-stone/80 mt-0.5">
+                          {formatUpdatedDate(gem.updatedAt)}
                         </span>
                       </td>
 
@@ -471,11 +533,7 @@ export function AdminGemstonesTable({
                             disabled={isBusy}
                             onChange={(e) =>
                               handleQuickPatch(gem, {
-                                availabilityStatus: e.target.value as
-                                  | "in_stock"
-                                  | "reserved"
-                                  | "sold"
-                                  | "archived",
+                                availabilityStatus: e.target.value as "available" | "unavailable",
                               })
                             }
                             className={`rounded px-2 py-1 text-[10px] font-semibold uppercase border focus:outline-none ${availabilityBadge(
@@ -484,7 +542,7 @@ export function AdminGemstonesTable({
                           >
                             {AVAILABILITY_STATUS_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
-                                {opt.label.split(" /")[0]}
+                                {opt.label}
                               </option>
                             ))}
                           </select>
@@ -494,14 +552,9 @@ export function AdminGemstonesTable({
                               availStatus
                             )}`}
                           >
-                            {availStatus.replace("_", " ")}
+                            {availStatus === "available" ? "Available" : "Unavailable"}
                           </span>
                         )}
-                      </td>
-
-                      {/* Last Updated */}
-                      <td className="p-3.5 text-stone whitespace-nowrap">
-                        {formatUpdatedDate(gem.updatedAt)}
                       </td>
 
                       {/* Actions */}
@@ -558,7 +611,21 @@ export function AdminGemstonesTable({
                             </button>
                           )}
 
-                          {pubStatus === "published" && availStatus !== "archived" && (
+                          {canWrite && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleDuplicate(gem)}
+                              aria-label={`Duplicate ${gem.name}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-champagne transition-colors"
+                              title="Duplicate Product Safely as Draft"
+                            >
+                              <Copy className="h-3 w-3 text-stone" />
+                              <span>Duplicate</span>
+                            </button>
+                          )}
+
+                          {pubStatus === "published" && (
                             <Link
                               href={`/gemstones/${gem.slug}`}
                               target="_blank"

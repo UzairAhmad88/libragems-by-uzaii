@@ -28,7 +28,10 @@ import {
   FORM_LABEL_TO_TYPE,
   FORM_TYPE_TO_LABEL,
   isLotCategoryId,
+  isStrictGemstoneLotCategory,
+  normalizeAvailabilityStatus,
   ORIGIN_VERIFICATION_OPTIONS,
+  PRICING_MODE_OPTIONS,
   PUBLICATION_STATUS_OPTIONS,
   resolveCatalogSection,
   resolveGemstoneImageUrl,
@@ -40,12 +43,12 @@ import { AdminGemstoneRecord } from "@/lib/gemstones/mapper";
 import { slugifyGemstoneName, validateGemstoneForPublish } from "@/lib/gemstones/validation";
 import { GemstoneProduct } from "@/types/gemstone";
 import {
-  AvailabilityStatus,
   CertificationStatus,
   CibjoCode,
   CurrencyCode,
   FormType,
   OriginVerificationStatus,
+  PricingMode,
   PublicationStatus,
   TreatmentStatus,
   WeightUnit,
@@ -156,15 +159,21 @@ export function GemstoneForm({
     lotDescription: initialData?.lotDescription || "",
 
     // Commercial & Availability
-    availabilityStatus: (initialData?.availabilityStatus || "in_stock") as AvailabilityStatus,
+    availabilityStatus: normalizeAvailabilityStatus(initialData?.availabilityStatus) as
+      | "available"
+      | "unavailable",
     publicationStatus: (initialData?.publicationStatus || (isEditing ? "published" : "draft")) as PublicationStatus,
+    pricingMode: (
+      initialData?.pricingMode ||
+      (initialData?.isPriceVisible && initialData?.enquiryOnly === false
+        ? "public_price"
+        : "enquiry_for_price")
+    ) as PricingMode,
     priceAmount:
       initialData?.priceAmount !== null && initialData?.priceAmount !== undefined
         ? String(initialData.priceAmount)
         : "",
     priceCurrency: (initialData?.priceCurrency || "USD") as CurrencyCode,
-    isPriceVisible: Boolean(initialData?.isPriceVisible),
-    enquiryOnly: initialData?.enquiryOnly ?? true,
     moq: initialData?.moq || "",
     isFeatured: Boolean(initialData?.isFeatured),
 
@@ -207,7 +216,7 @@ export function GemstoneForm({
   } | null>(null);
 
   const selectedCategory = categoryChoices.find((c) => c.id === formState.categoryId);
-  const isLotCategory = isLotCategoryId(formState.categoryId, selectedCategory?.slug);
+  const isLotCategory = isStrictGemstoneLotCategory(formState.categoryId, selectedCategory?.slug);
 
   const updateField = <K extends keyof typeof formState>(key: K, value: (typeof formState)[K]) => {
     setFormState((prev) => ({ ...prev, [key]: value }));
@@ -343,10 +352,11 @@ export function GemstoneForm({
       certificationNote: formState.certificationNote.trim() || null,
       availabilityStatus: formState.availabilityStatus,
       publicationStatus: targetStatus,
+      pricingMode: formState.pricingMode,
       priceAmount: parsedPrice,
       priceCurrency: formState.priceCurrency,
-      isPriceVisible: formState.isPriceVisible,
-      enquiryOnly: formState.enquiryOnly,
+      isPriceVisible: formState.pricingMode === "public_price",
+      enquiryOnly: formState.pricingMode !== "public_price",
       moq: formState.moq.trim() || null,
       isFeatured: formState.isFeatured,
       displayOrder: 0,
@@ -412,10 +422,14 @@ export function GemstoneForm({
       colorTone: formState.colorTone,
       clarityDescription: formState.clarityDescription,
       moq: formState.moq,
-      priceAmount: formState.priceAmount ? Number(formState.priceAmount) : null,
-      priceCurrency: formState.priceCurrency,
-      isPriceVisible: formState.isPriceVisible,
-      enquiryOnly: formState.enquiryOnly,
+      pricingMode: formState.pricingMode,
+      priceAmount:
+        formState.pricingMode === "public_price" && formState.priceAmount
+          ? Number(formState.priceAmount)
+          : null,
+      priceCurrency: formState.pricingMode === "public_price" ? formState.priceCurrency : undefined,
+      isPriceVisible: formState.pricingMode === "public_price",
+      enquiryOnly: formState.pricingMode !== "public_price",
       lotId: isLotCategory ? formState.lotId || undefined : undefined,
       individualWeightRange: isLotCategory ? formState.individualWeightRange || undefined : undefined,
       colorRange: isLotCategory ? formState.colorRange || undefined : undefined,
@@ -1104,7 +1118,7 @@ export function GemstoneForm({
                 3. Lot-Specific Information
               </h3>
               <p className="text-xs text-stone mt-0.5">
-                Parcel breakdown and suite range fields tailored for Gemstone Lots.
+                Shown strictly for Gemstone Lots: parcel identification, variety, total lot weight, per-stone range, and sorting notes.
               </p>
             </div>
           </div>
@@ -1125,6 +1139,20 @@ export function GemstoneForm({
             </div>
 
             <div>
+              <label htmlFor="lot-variety" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+                Lot Gemstone Variety
+              </label>
+              <input
+                id="lot-variety"
+                type="text"
+                value={formState.variety}
+                onChange={(e) => updateField("variety", e.target.value)}
+                placeholder="e.g. Unheated Pink Tourmaline"
+                className="mt-1.5 block w-full rounded-lg border border-border bg-white px-3.5 py-2 text-xs text-ink focus:border-forest focus:outline-none"
+              />
+            </div>
+
+            <div>
               <label htmlFor="lot-stone-count" className="block text-xs font-semibold uppercase tracking-wider text-stone">
                 Number of Stones
               </label>
@@ -1140,6 +1168,38 @@ export function GemstoneForm({
               />
             </div>
 
+            <div>
+              <label htmlFor="lot-total-weight" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+                Total Lot Weight
+              </label>
+              <div className="mt-1.5 flex gap-1.5">
+                <input
+                  id="lot-total-weight"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formState.lotWeight}
+                  onChange={(e) => updateField("lotWeight", e.target.value)}
+                  placeholder="e.g. 42.50"
+                  className="block w-full rounded-lg border border-border bg-white px-3 py-2 text-xs text-ink focus:border-forest focus:outline-none"
+                />
+                <select
+                  aria-label="Lot weight unit"
+                  value={formState.weightUnit}
+                  onChange={(e) => updateField("weightUnit", e.target.value as WeightUnit)}
+                  className="w-20 shrink-0 rounded-lg border border-border bg-white px-2 py-2 text-xs text-ink focus:border-forest focus:outline-none"
+                >
+                  {WEIGHT_UNIT_OPTIONS.map((u) => (
+                    <option key={u.value} value={u.value}>
+                      {u.value}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="lot-indiv-range" className="block text-xs font-semibold uppercase tracking-wider text-stone">
                 Individual Weight Range
@@ -1217,6 +1277,43 @@ export function GemstoneForm({
           </p>
         </div>
 
+        {/* Explicit Pricing Mode Selector */}
+        <div className="space-y-2">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-stone">
+            Pricing Mode *
+          </span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {PRICING_MODE_OPTIONS.map((opt) => {
+              const selected = formState.pricingMode === opt.value;
+              return (
+                <label
+                  key={opt.value}
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors ${
+                    selected
+                      ? "border-forest bg-forest/5 ring-1 ring-forest/20"
+                      : "border-border bg-ivory/40 hover:border-champagne"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="pricingMode"
+                    value={opt.value}
+                    checked={selected}
+                    onChange={() => updateField("pricingMode", opt.value)}
+                    className="mt-0.5 h-4 w-4 text-forest focus:ring-forest"
+                  />
+                  <div>
+                    <span className="block text-xs font-bold text-forest-deep">{opt.label}</span>
+                    <span className="block text-[11px] text-stone mt-0.5 leading-snug">
+                      {opt.description}
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="comm-availability" className="block text-xs font-semibold uppercase tracking-wider text-stone">
@@ -1226,7 +1323,7 @@ export function GemstoneForm({
               id="comm-availability"
               value={formState.availabilityStatus}
               onChange={(e) =>
-                updateField("availabilityStatus", e.target.value as AvailabilityStatus)
+                updateField("availabilityStatus", e.target.value as "available" | "unavailable")
               }
               className="mt-1.5 block w-full rounded-lg border border-border bg-ivory/50 px-3 py-2 text-xs font-medium text-ink focus:border-forest focus:bg-white focus:outline-none"
             >
@@ -1260,7 +1357,7 @@ export function GemstoneForm({
 
           <div>
             <label htmlFor="comm-price" className="block text-xs font-semibold uppercase tracking-wider text-stone">
-              Wholesale Price (Optional)
+              {formState.pricingMode === "public_price" ? "Public Price *" : "Price (Hidden / Reference Only)"}
             </label>
             <div className="mt-1.5 flex gap-1.5">
               <select
@@ -1282,7 +1379,7 @@ export function GemstoneForm({
                 min="0"
                 value={formState.priceAmount}
                 onChange={(e) => updateField("priceAmount", e.target.value)}
-                placeholder="POA"
+                placeholder={formState.pricingMode === "public_price" ? "Enter amount" : "Hidden publicly"}
                 className="block w-full rounded-lg border border-border bg-ivory/50 px-3 py-2 text-xs text-ink focus:border-forest focus:bg-white focus:outline-none"
               />
             </div>
@@ -1306,29 +1403,12 @@ export function GemstoneForm({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-border/60">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={formState.enquiryOnly}
-              onChange={(e) => updateField("enquiryOnly", e.target.checked)}
-              className="h-4 w-4 rounded border-border text-forest focus:ring-forest"
-            />
-            <span>Enquiry-Only (Price on Application)</span>
-          </label>
-
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={formState.isPriceVisible}
-              disabled={formState.enquiryOnly}
-              onChange={(e) => updateField("isPriceVisible", e.target.checked)}
-              className="h-4 w-4 rounded border-border text-forest focus:ring-forest disabled:opacity-40"
-            />
-            <span className={formState.enquiryOnly ? "text-stone" : ""}>
-              Show Numeric Price Publicly
-            </span>
-          </label>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-border/60">
+          <span className="text-[11px] text-stone">
+            {formState.pricingMode === "enquiry_for_price"
+              ? "Enquiry-for-Price active: numeric price is never included in public API responses, HTML, or metadata."
+              : "Public Price active: entered price and currency are displayed publicly on product pages."}
+          </span>
 
           <label className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
             <input

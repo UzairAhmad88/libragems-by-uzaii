@@ -110,11 +110,13 @@ export const gemstoneUpsertSchema = z.object({
 
   // Commercial & Availability
   availabilityStatus: z
-    .enum(["in_stock", "reserved", "sold", "archived"])
-    .default("in_stock"),
+    .enum(["available", "unavailable", "in_stock", "reserved", "sold", "archived"])
+    .default("available")
+    .transform((v) => (v === "available" || v === "in_stock" ? "available" : "unavailable")),
   publicationStatus: z
     .enum(["draft", "published", "unpublished"])
     .default("draft"),
+  pricingMode: z.enum(["public_price", "enquiry_for_price"]).optional(),
   priceAmount: z
     .union([z.number(), z.string(), z.null(), z.undefined()])
     .transform((v) => {
@@ -123,8 +125,8 @@ export const gemstoneUpsertSchema = z.object({
       return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : null;
     }),
   priceCurrency: z.enum(["USD", "THB", "EUR", "GBP"]).default("USD"),
-  isPriceVisible: z.boolean().default(false),
-  enquiryOnly: z.boolean().default(true),
+  isPriceVisible: z.boolean().optional(),
+  enquiryOnly: z.boolean().optional(),
   moq: trimOptionalString(200),
   isFeatured: z.boolean().default(false),
   displayOrder: z.number().int().min(0).max(9999).default(0),
@@ -145,6 +147,17 @@ export const gemstoneUpsertSchema = z.object({
   // Images & Private Supplier Info
   images: z.array(gemstoneImageInputSchema).max(20).optional().default([]),
   privateDetails: privateSupplierInputSchema,
+}).transform((data) => {
+  const pricingMode: "public_price" | "enquiry_for_price" =
+    data.pricingMode ??
+    (data.isPriceVisible === true && data.enquiryOnly === false ? "public_price" : "enquiry_for_price");
+
+  return {
+    ...data,
+    pricingMode,
+    isPriceVisible: pricingMode === "public_price",
+    enquiryOnly: pricingMode !== "public_price",
+  };
 });
 
 export type GemstoneUpsertInput = z.infer<typeof gemstoneUpsertSchema>;
@@ -184,8 +197,12 @@ export function validateGemstoneForPublish(
   if (!input.images || input.images.length === 0) {
     errors.images = "Upload at least 1 real product image before publishing.";
   }
-  if (input.isPriceVisible && !input.enquiryOnly && (input.priceAmount === null || input.priceAmount === undefined || input.priceAmount <= 0)) {
-    errors.priceAmount = "Enter a valid positive price or keep pricing as Enquiry-Only / Price on Application.";
+  const isPublicPricing =
+    input.pricingMode !== undefined
+      ? input.pricingMode === "public_price"
+      : Boolean(input.isPriceVisible && !input.enquiryOnly);
+  if (isPublicPricing && (input.priceAmount === null || input.priceAmount === undefined || input.priceAmount <= 0)) {
+    errors.priceAmount = "Enter a positive price when Public Price mode is selected, or switch to Enquiry for Price.";
   }
 
   const isLot = isLotCategoryId(input.categoryId);
