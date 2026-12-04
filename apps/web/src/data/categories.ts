@@ -89,7 +89,8 @@ export const MATERIAL_CATEGORY_HUBS: MaterialCategoryHub[] = [
     primaryParentLink: { label: "Browse All Gemstone Lots", href: "/gemstones/gemstone-lots" },
     relatedInsightSlugs: [
       { label: "Evaluating Alluvial Rough Gemstones", href: "/insights/evaluating-rough-alluvial-gemstones" },
-      { label: "Understanding CIBJO Treatment Disclosure", href: "/insights/understanding-gemstone-treatments" },
+      { label: "Rough vs. Faceted Stones for Manufacturing", href: "/insights/rough-vs-faceted-stones-guide" },
+      { label: "Wholesale Colored Gemstone Lot Buying Guide", href: "/insights/commercial-lot-buying-guide" },
     ],
   },
   {
@@ -114,6 +115,7 @@ export const MATERIAL_CATEGORY_HUBS: MaterialCategoryHub[] = [
     heroAlt: "Precision-faceted rubellite tourmaline displaying vivid purplish-red optical brilliance",
     primaryParentLink: { label: "Explore Faceted Single Stones", href: "/gemstones/faceted-single-stones" },
     relatedInsightSlugs: [
+      { label: "Rough vs. Faceted Stones for Manufacturing", href: "/insights/rough-vs-faceted-stones-guide" },
       { label: "Gemstone Origin & Provenance Guide", href: "/insights/gemstone-origin-and-provenance" },
       { label: "Navigating Bangkok Lab Memos & Certificates", href: "/insights/gemological-certification-guide" },
     ],
@@ -142,6 +144,7 @@ export const MATERIAL_CATEGORY_HUBS: MaterialCategoryHub[] = [
     relatedInsightSlugs: [
       { label: "Evaluating Natural vs Imitation Turquoise", href: "/insights/evaluating-natural-vs-imitation-turquoise" },
       { label: "Understanding CIBJO Treatment Disclosure", href: "/insights/understanding-gemstone-treatments" },
+      { label: "What Buyers Should Request from Suppliers", href: "/insights/what-buyers-should-request-from-supplier" },
     ],
   },
   {
@@ -166,8 +169,9 @@ export const MATERIAL_CATEGORY_HUBS: MaterialCategoryHub[] = [
     heroAlt: "Calibrated wholesale gemstone parcel prepared for jewelry manufacturing",
     primaryParentLink: { label: "Browse Rough Stock for Bead Manufacturing", href: "/gemstones/rough" },
     relatedInsightSlugs: [
+      { label: "Wholesale Colored Gemstone Lot Buying Guide", href: "/insights/commercial-lot-buying-guide" },
+      { label: "What Buyers Should Request from Suppliers", href: "/insights/what-buyers-should-request-from-supplier" },
       { label: "Evaluating Alluvial Rough Gemstones", href: "/insights/evaluating-rough-alluvial-gemstones" },
-      { label: "Bangkok Quality & Ethical Sourcing Protocol", href: "/quality-sourcing" },
     ],
   },
 ];

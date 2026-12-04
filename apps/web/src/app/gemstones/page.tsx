@@ -105,12 +105,19 @@ export default async function GemstonesCataloguePage() {
                   <span className="text-xs font-bold uppercase tracking-widest text-champagne">
                     Custom Wholesale Inquiries
                   </span>
-                  <h3 className="font-heading text-xl sm:text-2xl md:text-3xl font-bold">
+                  <h2 className="font-heading text-xl sm:text-2xl md:text-3xl font-bold">
                     Seeking specific rough materials or calibrated sizes?
-                  </h3>
+                  </h2>
                   <p className="text-xs leading-relaxed text-ivory/80 sm:text-sm">
                     Our Bangkok acquisition network can source specific mineral species, alluvial
-                    lots, or high-volume calibrated stone beads through established trade channels.
+                    lots, or high-volume calibrated stone beads through established trade channels.{" "}
+                    <Link
+                      href="/insights/what-buyers-should-request-from-supplier"
+                      className="underline decoration-champagne/60 hover:text-champagne"
+                    >
+                      Review our B2B buyer verification checklist
+                    </Link>
+                    .
                   </p>
                 </div>
                 <Link

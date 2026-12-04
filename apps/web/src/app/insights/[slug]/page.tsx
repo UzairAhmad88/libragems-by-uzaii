@@ -134,9 +134,9 @@ export default async function InsightDetailPage({ params }: InsightDetailPagePro
           {/* Related Physical Gemstone Inventory */}
           {article.relatedGemstones.length > 0 && (
             <div className="mt-16 rounded-2xl border border-border bg-ivory p-6 sm:p-8">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-forest-deep mb-2">
+              <h2 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-forest-deep mb-2">
                 Related Physical Gemstone Inventory
-              </h3>
+              </h2>
               <p className="text-xs text-stone mb-6">
                 Active commercial parcels corresponding to the gemological standards discussed in this report:
               </p>

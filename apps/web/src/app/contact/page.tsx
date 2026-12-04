@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Mail, MapPin, Phone, Clock, Video } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -77,9 +78,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                     <MapPin className="h-4 w-4 text-champagne" />
                     <span>Registered Trading Office</span>
                   </div>
-                  <h3 className="font-heading text-xl sm:text-2xl font-bold text-forest-deep">
+                  <h2 className="font-heading text-xl sm:text-2xl font-bold text-forest-deep">
                     Bangkok Showroom
-                  </h3>
+                  </h2>
                   <p className="text-xs leading-relaxed text-stone">
                     Libra Gems &amp; Trading Co., Ltd.
                     <br />
@@ -94,9 +95,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
                 {/* Direct Communications */}
                 <div className="rounded-2xl border border-border bg-ivory p-5 sm:p-7 shadow-subtle space-y-4 hover:border-champagne transition-all duration-300">
-                  <h3 className="font-heading text-lg sm:text-xl font-bold text-forest-deep">
+                  <h2 className="font-heading text-lg sm:text-xl font-bold text-forest-deep">
                     Verified Direct Channels
-                  </h3>
+                  </h2>
 
                   <div className="space-y-3 text-xs text-stone">
                     <div className="flex items-start gap-3">
@@ -148,6 +149,18 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                     examinations are conducted on an appointment-only basis. Please submit your
                     scheduled dates and material requirements at least 48 hours in advance.
                   </p>
+                  <div className="pt-1 flex flex-wrap gap-3 text-xs font-semibold text-forest">
+                    <Link href="/gemstones" className="hover:underline">
+                      Browse Active Catalogue
+                    </Link>
+                    <span className="text-border">•</span>
+                    <Link
+                      href="/insights/what-buyers-should-request-from-supplier"
+                      className="hover:underline"
+                    >
+                      Buyer Verification Checklist
+                    </Link>
+                  </div>
                 </div>
               </div>
 

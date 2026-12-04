@@ -214,11 +214,54 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="mt-10 sm:mt-12 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {gemstones.map((gem) => (
-                <ProductCard key={gem.slug} product={gem} />
-              ))}
-            </div>
+              <div className="mt-10 sm:mt-12 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                {gemstones.map((gem) => (
+                  <ProductCard key={gem.slug} product={gem} />
+                ))}
+              </div>
+
+              {/* Clean Category & Trading Hub Quick Links */}
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 border-t border-border/70 pt-6 text-xs">
+                <span className="font-semibold uppercase tracking-wider text-stone mr-1">
+                  Explore by Trading Category:
+                </span>
+                <Link
+                  href="/gemstones/faceted-single-stones"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Faceted Single Stones
+                </Link>
+                <Link
+                  href="/gemstones/gemstone-lots"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Gemstone Lots
+                </Link>
+                <Link
+                  href="/gemstones/rough"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Rough Gemstones
+                </Link>
+                <Link
+                  href="/gemstones/cut"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Cut &amp; Faceted Gems
+                </Link>
+                <Link
+                  href="/gemstones/mineral"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Mineral Specimens
+                </Link>
+                <Link
+                  href="/gemstones/beads"
+                  className="rounded-full border border-border bg-ivory px-4 py-1.5 font-semibold text-forest-deep hover:border-champagne transition-colors"
+                >
+                  Stone Beads
+                </Link>
+              </div>
           </div>
         </section>
 

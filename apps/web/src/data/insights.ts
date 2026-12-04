@@ -206,6 +206,128 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
       { name: "Commercial-Quality Turquoise", slug: "turquoise" },
     ],
   },
+  {
+    id: "commercial-lot-buying-guide",
+    slug: "commercial-lot-buying-guide",
+    title: "How to Evaluate Wholesale Colored Gemstone Lots & Sieve Calibrations",
+    subtitle: "Practical commercial criteria for assessing color consistency, stone count, weight breakdown, and CIBJO disclosures across wholesale gemstone parcels.",
+    category: "lapidary",
+    categoryLabel: "Lapidary Science",
+    readingTimeMinutes: 5,
+    publishedDate: "December 2026",
+    excerpt:
+      "Acquiring gemstone lots for manufacturing requires checking millimeter sieve tolerances, color zoning across matched stones, and verified CIBJO treatment codes before parcel dispatch.",
+    keyTakeaways: [
+      "Matched calibrated lots save atelier setting hours by keeping stone depths and girdle diameters consistent.",
+      "Inspect weight distribution alongside piece count so average carat weight matches jewelry mountings.",
+      "Require written CIBJO treatment disclosures (Code N, E, or T) across the entire lot before settlement.",
+      "Request high-definition daylight video inspection before approving parcel splits or international shipping.",
+    ],
+    contentSections: [
+      {
+        heading: "Assessing Lot Uniformity for Commercial Production",
+        paragraphs: [
+          "For wholesale buyers and jewellery manufacturers, buying commercial gemstone lots is fundamentally different from selecting a one-off master faceted stone. Rather than maximizing the uniqueness of a single crystal, lot acquisition focuses on batch reliability: consistent hue, uniform tone, controlled brilliance, and repeatable dimensions that fit standard cast mountings.",
+          "When reviewing calibrated suites such as matched tourmaline or garnet lots, buyers should confirm sieve ranges (measured in millimeters or standard sieve plates), variation tolerances in pavilion depth, and whether color saturation remains balanced when stones are placed side by side under 5500K daylight.",
+        ],
+        callout:
+          "Trade Best Practice: Before confirming a production parcel order, verify both the total parcel carat weight and the individual stone count so unit weight fits your exact setting layout.",
+      },
+      {
+        heading: "Pricing Transparency, MOQ Tiers, and Pre-Dispatch Verification",
+        paragraphs: [
+          "Because colored gemstone parcels vary in grade by color intensity and internal clarity, commercial lots are quoted either at transparent fixed wholesale lot pricing or via customized quotation when custom sieve sorting or parcel splits are requested.",
+          "Before finalizing export documentation from Bangkok, buyers should confirm minimum order quantities (MOQ), sample testing memo options through accredited local labs (such as GIT, AIGS, or Lotus Gemology), and agreed 48-hour trade inspection terms.",
+        ],
+      },
+    ],
+    relatedGemstones: [
+      { name: "Wholesale Tourmaline & Garnet Lot", slug: "wholesale-tourmaline-lot" },
+      { name: "Rough Hessonite Garnet", slug: "hessonite-garnet" },
+    ],
+  },
+  {
+    id: "rough-vs-faceted-stones-guide",
+    slug: "rough-vs-faceted-stones-guide",
+    title: "Choosing Between Rough Parcels and Faceted Gemstones for Jewellery Manufacturing",
+    subtitle: "Comparing lapidary yield, cutting lead times, and capital allocation across commercial rough stock, cut stones, and calibrated suites.",
+    category: "market-standards",
+    categoryLabel: "Market Standards",
+    readingTimeMinutes: 6,
+    publishedDate: "December 2026",
+    excerpt:
+      "Should your jewellery business buy alluvial rough parcels for in-house cutting or acquire precision-faceted gemstones ready for setting? An objective operational breakdown.",
+    keyTakeaways: [
+      "Alluvial rough parcels lower per-gram acquisition cost but require skilled sawing, preforming, and faceting capacity.",
+      "Rough yield ranges vary widely (roughly 20%–35% for cabochons and 15%–22% for precision-faceted gems).",
+      "Pre-faceted single stones and matched calibrated suites eliminate cutting risk and accelerate production timelines.",
+      "Many commercial workshops combine rough stock for standard cabochons with finished faceted focal gems.",
+    ],
+    contentSections: [
+      {
+        heading: "When Commercial Rough Parcels Make Operational Sense",
+        paragraphs: [
+          "Factories and lapidary houses equipped with experienced dop-stick cutters frequently prefer sourcing water-worn alluvial rough parcels—such as raw hessonite garnet or sawed matrix turquoise slabs—directly from a Bangkok rough gemstone supplier.",
+          "Buying rough gives workshops direct control over final cabochon profiles, custom ring-top proportions, and bead drilling sizes. However, realistic yield planning is essential: cutters must account for surface rinds, cleavage planes, and internal orientation before calculating finished cost per carat.",
+        ],
+      },
+      {
+        heading: "When Faceted Single Stones and Calibrated Lots Win",
+        paragraphs: [
+          "For bespoke goldsmiths, fine jewellery brands without dedicated cutting benches, or tight launch deadlines, acquiring already faceted colored stones avoids lapidary breakage risk and shortens time-to-setting.",
+          "Selecting finished precision-cut single stones (like custom oval-mixed Afghanistan rubellite) alongside calibrated faceted lots allows buyers to inspect exact optical fire, table symmetry, and finished dimensions up front, often paired cleanly with an accredited Bangkok gemological identification memo.",
+        ],
+        callout:
+          "Sourcing Strategy: Use faceted single stones for hero center-pieces with clear optical inspection, and turn to commercial rough lots only when your atelier controls consistent lapidary labor.",
+      },
+    ],
+    relatedGemstones: [
+      { name: "Rough Hessonite Garnet", slug: "hessonite-garnet" },
+      { name: "Afghanistan Cut Rubellite", slug: "afghanistan-rubellite" },
+      { name: "Faceted Ceylon Hessonite", slug: "faceted-hessonite-garnet" },
+    ],
+  },
+  {
+    id: "what-buyers-should-request-from-supplier",
+    slug: "what-buyers-should-request-from-supplier",
+    title: "What B2B Buyers Should Request from a Wholesale Gemstone Supplier in Bangkok",
+    subtitle: "A commercial verification checklist covering CIBJO codes, origin confidence, Bangkok lab memos, and video inspection protocols.",
+    category: "certification",
+    categoryLabel: "Laboratory Protocols",
+    readingTimeMinutes: 5,
+    publishedDate: "December 2026",
+    excerpt:
+      "Before placing an international wholesale gemstone order from Bangkok, professional importers request five non-negotiable disclosures protecting quality, compliance, and resale confidence.",
+    keyTakeaways: [
+      "Demand explicit written CIBJO codes (N for Natural Untreated, E for Enhancement, T for Significant Treatment).",
+      "Clarify whether stated geographic origin is verified by a laboratory report, trade consensus, or unverified.",
+      "Confirm weights in metric grams/kilograms (for rough/minerals) or exact carats and millimeter dimensions (for cut stones).",
+      "Arrange live 5500K daylight video inspection or accredited Bangkok laboratory memos (GIT, AIGS, Lotus) prior to export.",
+    ],
+    contentSections: [
+      {
+        heading: "1. Unambiguous Treatment & Origin Verification Tiers",
+        paragraphs: [
+          "Trustworthy wholesale suppliers distinguish sharply between documented facts and trade assumptions. Every quotation or proforma invoice should record whether a gemstone parcel is untreated (Code N), traditionally enhanced (Code E), or stabilized/treated (Code T, common in commercial matrix turquoise).",
+          "Similarly, provenance should never be overclaimed: buyers should confirm whether a stone's origin has independent trace-element laboratory corroboration or reflects commercial trade provenance pending lab confirmation.",
+        ],
+      },
+      {
+        heading: "2. Visual Proof, Physical Measurements, and Trade Inspection Windows",
+        paragraphs: [
+          "High-resolution photographs taken under standardized 5500K illumination—alongside scale or millimeter reference images and short unedited motion videos—let international buyers verify color zoning, inclusions, and finish without flying immediately to Bang Rak.",
+          "For higher-value single stones and commercial parcels, buyers can also coordinate pre-dispatch verification memos through independent Bangkok gemological laboratories and confirm formal post-delivery inspection terms before parcel release.",
+        ],
+        callout:
+          "Pre-Enquiry Tip: Include your target material form (rough, cut, mineral, or calibrated lot), approximate weight or piece count, and whether you require a GIT/AIGS memo when submitting a sourcing brief.",
+      },
+    ],
+    relatedGemstones: [
+      { name: "Afghanistan Cut Rubellite", slug: "afghanistan-rubellite" },
+      { name: "Commercial-Quality Turquoise", slug: "turquoise" },
+      { name: "Wholesale Tourmaline & Garnet Lot", slug: "wholesale-tourmaline-lot" },
+    ],
+  },
 ];
 
 export function getAllInsights(): InsightArticle[] {
