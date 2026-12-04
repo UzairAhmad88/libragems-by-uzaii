@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
+import { TrackedContactAnchor } from "@/components/analytics/google-analytics";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd, createBreadcrumbSchema, createContactPageSchema } from "@/lib/seo/json-ld";
 import { getPublishedGemstones } from "@/lib/gemstones/repository";
@@ -104,12 +105,14 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                       <Mail className="h-4 w-4 text-forest shrink-0 mt-0.5" />
                       <div>
                         <p className="font-semibold text-forest-deep">Corporate Email</p>
-                        <a
+                        <TrackedContactAnchor
                           href="mailto:info@libragems1.com"
+                          channel="email"
+                          placement="contact_page_card"
                           className="text-forest font-medium hover:underline"
                         >
                           info@libragems1.com
-                        </a>
+                        </TrackedContactAnchor>
                         <p className="text-[11px] text-stone/75">Monitored during trading hours</p>
                       </div>
                     </div>

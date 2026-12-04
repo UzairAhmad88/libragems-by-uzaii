@@ -62,4 +62,28 @@ describe("Environment configuration", () => {
       process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
     }
   });
+
+  it("reads trimmed NEXT_PUBLIC_GA_MEASUREMENT_ID, NEXT_PUBLIC_GA_ID, and verification token", () => {
+    const origGa = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+    const origLegacy = process.env.NEXT_PUBLIC_GA_ID;
+    const origVerify = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = "  G-TEST9988  ";
+    process.env.NEXT_PUBLIC_GA_ID = "  G-OLD1122  ";
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = "  verify-token-123  ";
+
+    try {
+      const config = getEnv();
+      expect(config.NEXT_PUBLIC_GA_MEASUREMENT_ID).toBe("G-TEST9988");
+      expect(config.NEXT_PUBLIC_GA_ID).toBe("G-OLD1122");
+      expect(config.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION).toBe("verify-token-123");
+    } finally {
+      if (origGa === undefined) delete process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+      else process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = origGa;
+      if (origLegacy === undefined) delete process.env.NEXT_PUBLIC_GA_ID;
+      else process.env.NEXT_PUBLIC_GA_ID = origLegacy;
+      if (origVerify === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+      else process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = origVerify;
+    }
+  });
 });

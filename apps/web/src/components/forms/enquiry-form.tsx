@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Send, CheckCircle2, AlertCircle, Mail, Loader2, Copy, Check } from "lucide-react";
+import { trackContactClick, trackGenerateLead } from "@/lib/analytics/ga4";
 import { cn } from "@/lib/utils";
 
 export interface EnquiryFormProps {
@@ -55,6 +56,7 @@ export function EnquiryForm({
   const [status, setStatus] = React.useState<"idle" | "validating" | "validated">("idle");
   const [referenceNumber, setReferenceNumber] = React.useState<string>("ENQ-2026-PENDING");
   const [copied, setCopied] = React.useState(false);
+  const leadTrackedRef = React.useRef(false);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -118,6 +120,16 @@ export function EnquiryForm({
       const data = await response.json().catch(() => ({}));
 
       if (response.ok && data.success) {
+        if (!leadTrackedRef.current) {
+          leadTrackedRef.current = true;
+          const matchedCatalogueOption = (availableGemstones ?? []).find(
+            (g) => g.value === formData.gemstoneInterest || g.label === formData.gemstoneInterest
+          );
+          trackGenerateLead({
+            itemId: gemstoneId || matchedCatalogueOption?.value || undefined,
+            context: gemstoneId || matchedCatalogueOption ? "catalogue_enquiry" : "general_trade_enquiry",
+          });
+        }
         setReferenceNumber(data.referenceNumber || `ENQ-${new Date().getFullYear()}-VALIDATED`);
         setStatus("validated");
       } else {
@@ -252,6 +264,13 @@ export function EnquiryForm({
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <a
               href={`mailto:info@libragems1.com?subject=${mailtoSubject}&body=${mailtoBody}`}
+              onClick={() =>
+                trackContactClick({
+                  channel: "email",
+                  placement: "enquiry_fallback",
+                  itemId: gemstoneId || undefined,
+                })
+              }
               className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-forest px-6 text-xs font-semibold uppercase tracking-wider text-white hover:bg-forest-deep transition-colors"
             >
               <Mail className="h-4 w-4" />

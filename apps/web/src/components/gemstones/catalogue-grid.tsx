@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { GemstoneProduct } from "@/types/gemstone";
 import { ProductCard } from "@/components/gemstones/product-card";
+import { CatalogueListTracker } from "@/components/analytics/google-analytics";
 import { matchesMaterialCategory } from "@/data/categories";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,15 @@ export function CatalogueGrid({ initialGemstones }: CatalogueGridProps) {
 
   return (
     <div>
+      <CatalogueListTracker
+        listId={selectedCategory === "all" ? "catalogue_all" : `catalogue_${selectedCategory}`}
+        listName="Wholesale Gemstone Catalogue"
+        items={filteredGemstones.map((g) => ({
+          itemId: g.lotReference,
+          itemName: g.name,
+          category: g.catalogCategory || g.category,
+        }))}
+      />
       {/* Category Filter Pills */}
       <div
         role="tablist"

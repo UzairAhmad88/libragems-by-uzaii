@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { cn, buildWhatsAppLink } from "@/lib/utils";
 import { CONTACT_CONFIG } from "@/config/contact";
+import { trackWhatsappClick } from "@/lib/analytics/ga4";
 
 function WhatsAppIcon({ className = "h-7 w-7" }: { className?: string }) {
   return (
@@ -65,6 +66,12 @@ export function FloatingWhatsAppButton() {
           rel="noopener noreferrer"
           aria-label="Contact Libra Gems on WhatsApp"
           aria-describedby="whatsapp-button-tooltip"
+          onClick={() =>
+            trackWhatsappClick({
+              placement: isGemstoneDetail ? "product_floating_button" : "floating_button",
+              itemId: isGemstoneDetail ? pathname?.split("/").pop() : undefined,
+            })
+          }
           className="flex h-[52px] w-[52px] sm:h-14 sm:w-14 md:h-[58px] md:w-[58px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 transition-all duration-300 hover:scale-105 hover:bg-[#20bd5a] hover:shadow-xl hover:shadow-[#25D366]/35 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF9F4]"
         >
           <WhatsAppIcon className="h-7 w-7 sm:h-8 sm:w-8 text-white drop-shadow-sm" />

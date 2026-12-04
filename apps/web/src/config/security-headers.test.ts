@@ -25,6 +25,8 @@ describe("Production Security Headers Configuration", () => {
     expect(keys).toContain("Content-Security-Policy");
     const csp = rootHeaders?.headers.find((h) => h.key === "Content-Security-Policy");
     expect(csp?.value).toContain("default-src 'self'");
+    expect(csp?.value).toContain("https://www.googletagmanager.com");
+    expect(csp?.value).toContain("https://www.google-analytics.com");
     expect(csp?.value).toContain("frame-ancestors 'none'");
     expect(csp?.value).toContain("object-src 'none'");
 

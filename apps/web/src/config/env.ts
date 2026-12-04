@@ -61,8 +61,18 @@ const envSchema = z.object({
     .default("https://libragems1.com")
     .transform((val) => cleanUrl(val, "https://libragems1.com")),
 
-  // Analytics (optional in local dev)
+  // Analytics & Google Search Console (optional in local dev; omitted when unset)
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.trim() : "")),
   NEXT_PUBLIC_GA_ID: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.trim() : "")),
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z
     .string()
     .optional()
     .default("")
@@ -210,7 +220,9 @@ export type Env = z.infer<typeof envSchema>;
 export function getEnv(): Env {
   const result = envSchema.safeParse({
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

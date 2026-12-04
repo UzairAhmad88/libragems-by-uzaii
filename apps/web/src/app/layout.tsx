@@ -4,6 +4,7 @@ import "./globals.css";
 import { getSiteUrl, getCanonicalUrl } from "@/lib/seo/site-url";
 import { JsonLd, createOrganizationSchema, createWebSiteSchema, createLocalBusinessSchema } from "@/lib/seo/json-ld";
 import { FloatingWhatsAppButton } from "@/components/ui/floating-whatsapp-button";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 
 const headingFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -21,9 +22,13 @@ const inter = Inter({
 
 const siteUrl = getSiteUrl();
 const ogImageUrl = getCanonicalUrl("/images/gemstones/hero-editorial-inventory.jpg");
+const googleSiteVerification = (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "").trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  ...(googleSiteVerification
+    ? { verification: { google: googleSiteVerification } }
+    : {}),
   title: {
     default: "Libra Gems & Trading Co. | Natural & Wholesale Gemstones",
     template: "%s | Libra Gems & Trading Co.",
@@ -96,6 +101,7 @@ export default function RootLayout({
         </a>
         <div className="flex min-h-screen flex-col">{children}</div>
         <FloatingWhatsAppButton />
+        <GoogleAnalytics />
       </body>
     </html>
   );

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { MessageCircle, ShieldAlert, Mail, ArrowRight } from "lucide-react";
+import { trackContactClick, trackWhatsappClick } from "@/lib/analytics/ga4";
 import { cn, buildWhatsAppLink } from "@/lib/utils";
 
 export interface WhatsAppCtaProps {
@@ -28,6 +29,9 @@ export function WhatsAppCta({ productTitle, lotReference, className }: WhatsAppC
           href={buildWhatsAppLink("+66846674833", whatsappMessage)}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackWhatsappClick({ placement: "product_cta", itemId: lotReference })
+          }
           className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-semibold uppercase tracking-wider text-white shadow-sm transition-all hover:bg-[#20BA5A] focus-visible:outline-champagne"
         >
           <MessageCircle className="h-5 w-5" />
@@ -82,6 +86,13 @@ export function WhatsAppCta({ productTitle, lotReference, className }: WhatsAppC
                   href={`mailto:info@libragems1.com?subject=${encodeURIComponent(
                     `Enquiry: ${productTitle} (${lotReference})`
                   )}`}
+                  onClick={() =>
+                    trackContactClick({
+                      channel: "email",
+                      placement: "product_advisory_email",
+                      itemId: lotReference,
+                    })
+                  }
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-xs font-medium text-forest-deep hover:bg-beige transition-colors"
                 >
                   <Mail className="h-3.5 w-3.5 text-forest" />

@@ -10,6 +10,7 @@ import { StickyMobileActionBar } from "@/components/gemstones/sticky-mobile-acti
 import { FaqAccordion } from "@/components/ui/faq-accordion";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
 import { ProductCard, formatProductPrice } from "@/components/gemstones/product-card";
+import { ProductViewTracker } from "@/components/analytics/google-analytics";
 import { Badge } from "@/components/ui/badge";
 
 export interface GemstoneDetailViewProps {
@@ -56,6 +57,13 @@ export function GemstoneDetailView({
 
   return (
     <div className="flex-1 pb-16">
+      <ProductViewTracker
+        itemId={product.lotReference}
+        itemName={product.name}
+        category={product.catalogCategory || product.category}
+        pricingMode={product.pricingMode}
+        disabled={previewMode}
+      />
       {/* Preview Mode Banner */}
       {previewMode && (
         <div className="border-b border-champagne/50 bg-forest-deep px-4 py-2.5 text-center text-xs font-medium text-ivory">

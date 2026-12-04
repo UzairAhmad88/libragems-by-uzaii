@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ProductCard } from "@/components/gemstones/product-card";
+import { CatalogueListTracker } from "@/components/analytics/google-analytics";
 import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import {
   getMaterialCategoryHubBySlug,
@@ -61,6 +62,17 @@ export async function MaterialCategoryLanding({
       <SiteHeader />
 
       <main id="main-content" className="flex-1">
+        {matchingProducts.length > 0 && (
+          <CatalogueListTracker
+            listId={`category_${hub.slug}`}
+            listName={hub.name}
+            items={matchingProducts.map((g) => ({
+              itemId: g.lotReference,
+              itemName: g.name,
+              category: hub.slug,
+            }))}
+          />
+        )}
         {/* Hero */}
         <section className="relative border-b border-forest-mid bg-forest-deep py-12 sm:py-16 lg:py-20 text-white">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

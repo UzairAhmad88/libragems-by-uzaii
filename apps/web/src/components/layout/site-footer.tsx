@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail, MapPin, ShieldCheck, Scale, ArrowUpRight } from "lucide-react";
+import { TrackedContactAnchor } from "@/components/analytics/google-analytics";
 
 export function SiteFooter() {
   return (
@@ -170,12 +171,14 @@ export function SiteFooter() {
             <div className="mt-4 space-y-3 text-xs text-white/80">
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-champagne" />
-                <a
+                <TrackedContactAnchor
                   href="mailto:info@libragems1.com"
+                  channel="email"
+                  placement="site_footer"
                   className="hover:text-white transition-colors underline-offset-4 hover:underline"
                 >
                   info@libragems1.com
-                </a>
+                </TrackedContactAnchor>
               </div>
               <div className="rounded-lg border border-white/10 bg-white/5 p-3">
                 <p className="font-medium text-white/90">Trade Desk Direct Access</p>
