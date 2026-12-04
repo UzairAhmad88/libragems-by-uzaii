@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import sitemap from "./sitemap";
-import { getAllGemstones } from "@/data/gemstones";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { getAllInsights } from "@/data/insights";
 
 describe("Dynamic XML Sitemap Generator", () => {
-  it("generates complete sitemap entries covering all public static, lot, and insight routes", () => {
-    const entries = sitemap();
-    const publishedGemstones = getAllGemstones();
+  it("generates complete sitemap entries covering all public static, lot, and insight routes", async () => {
+    const entries = await sitemap();
+    const publishedGemstones = await getPublishedGemstones();
     const publishedInsights = getAllInsights();
 
     // Verify static routes
@@ -22,7 +22,7 @@ describe("Dynamic XML Sitemap Generator", () => {
     expect(urls).toContain("https://libragems1.com/privacy");
     expect(urls).toContain("https://libragems1.com/terms");
 
-    // Verify each gemstone slug is indexed
+    // Verify each published gemstone slug is indexed
     publishedGemstones.forEach((gem) => {
       expect(urls).toContain(`https://libragems1.com/gemstones/${gem.slug}`);
     });
@@ -36,8 +36,8 @@ describe("Dynamic XML Sitemap Generator", () => {
     expect(entries.length).toBe(10 + publishedGemstones.length + publishedInsights.length);
   });
 
-  it("assigns stable, non-volatile modification dates", () => {
-    const entries = sitemap();
+  it("assigns stable, non-volatile modification dates", async () => {
+    const entries = await sitemap();
 
     entries.forEach((entry) => {
       expect(entry.lastModified).toBeInstanceOf(Date);
@@ -49,8 +49,8 @@ describe("Dynamic XML Sitemap Generator", () => {
     expect(homeEntry?.lastModified).toEqual(new Date("2026-11-10T00:00:00.000Z"));
   });
 
-  it("never includes private admin or api endpoints in public sitemap", () => {
-    const entries = sitemap();
+  it("never includes private admin or api endpoints in public sitemap", async () => {
+    const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
     const hasPrivateRoutes = urls.some(
@@ -59,8 +59,8 @@ describe("Dynamic XML Sitemap Generator", () => {
     expect(hasPrivateRoutes).toBe(false);
   });
 
-  it("configures valid change frequencies and normalized priorities", () => {
-    const entries = sitemap();
+  it("configures valid change frequencies and normalized priorities", async () => {
+    const entries = await sitemap();
 
     entries.forEach((entry) => {
       expect(entry.priority).toBeGreaterThanOrEqual(0.1);
@@ -71,4 +71,3 @@ describe("Dynamic XML Sitemap Generator", () => {
     });
   });
 });
-

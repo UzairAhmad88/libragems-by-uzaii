@@ -5,9 +5,17 @@ import { ArrowRight, Sparkles, Layers } from "lucide-react";
 import { CATALOG_CATEGORIES } from "@/data/categories";
 import { getFacetedSingleStones, getGemstoneLots } from "@/data/gemstones";
 
-export function CategoryCards() {
-  const singleStonesCount = getFacetedSingleStones().length;
-  const lotsCount = getGemstoneLots().length;
+export interface CategoryCardsProps {
+  singleStonesCount?: number;
+  lotsCount?: number;
+}
+
+export function CategoryCards({
+  singleStonesCount,
+  lotsCount,
+}: CategoryCardsProps = {}) {
+  const resolvedSingleCount = singleStonesCount ?? getFacetedSingleStones().length;
+  const resolvedLotsCount = lotsCount ?? getGemstoneLots().length;
 
   return (
     <section aria-labelledby="catalog-categories-heading" className="mb-12 sm:mb-16">
@@ -28,7 +36,7 @@ export function CategoryCards() {
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {CATALOG_CATEGORIES.map((cat) => {
           const isSingle = cat.slug === "faceted-single-stones";
-          const count = isSingle ? singleStonesCount : lotsCount;
+          const count = isSingle ? resolvedSingleCount : resolvedLotsCount;
           const Icon = isSingle ? Sparkles : Layers;
 
           return (
@@ -90,4 +98,3 @@ export function CategoryCards() {
     </section>
   );
 }
-

@@ -23,11 +23,19 @@ export type CibjoCode = "N" | "T" | "E";
 
 export type CertificationStatus = "certified" | "pending_verification" | "available_on_request";
 
+export type ProductPublicationStatus = "draft" | "published" | "unpublished";
+
+export type ProductAvailabilityStatus = "in_stock" | "reserved" | "sold" | "archived";
+
 export interface GemstoneImage {
+  id?: string;
   src: string;
+  storagePath?: string;
   alt: string;
   caption: string;
   view: "overview" | "macro" | "scale" | "table" | "pavilion" | "facet" | "matrix";
+  displayOrder?: number;
+  isPrimary?: boolean;
   isPlaceholder?: boolean;
 }
 
@@ -44,11 +52,19 @@ export interface GemstoneProduct {
   tradeTitle: string;
   subtitle: string;
   category: GemstoneCategory;
+  categoryId?: string;
   catalogCategory?: GemstoneCatalogSection;
   form: GemstoneForm;
   stoneCount?: number;
-  
-  // Gemological identity
+
+  // Publication & Inventory status
+  publicationStatus?: ProductPublicationStatus;
+  availabilityStatus?: ProductAvailabilityStatus;
+  isFeatured?: boolean;
+  updatedAt?: string;
+  createdAt?: string;
+
+  // Gemological identity (empty/undefined when unverified)
   species: string;
   variety: string;
   chemicalFormula: string;
@@ -58,18 +74,33 @@ export interface GemstoneProduct {
   refractiveIndex: string;
   opticalCharacter?: string;
 
-  // Commercial attributes
+  // Commercial & Physical attributes
   lotWeight: string;
+  weightValue?: number | null;
+  weightUnit?: "g" | "kg" | "ct" | "pcs";
   dimensionsOrSieve: string;
   cutStyle?: string;
   colorTone: string;
   clarityDescription: string;
   moq: string;
 
+  // Pricing & Trade Controls
+  priceAmount?: number | null;
+  priceCurrency?: "USD" | "THB" | "EUR" | "GBP";
+  isPriceVisible?: boolean;
+  enquiryOnly?: boolean;
+
+  // Lot-Specific Metadata (for Gemstone Lots)
+  lotId?: string;
+  individualWeightRange?: string;
+  colorRange?: string;
+  lotDescription?: string;
+
   // Provenance & Disclosures
   origin: {
     country: string;
     region?: string;
+    importedFrom?: string;
     status: OriginStatus;
     disclosureNote: string;
   };
@@ -92,7 +123,7 @@ export interface GemstoneProduct {
   geologicalContext: string;
   lapidaryCharacteristics: string;
   commercialApplications: string[];
-  
+
   images: GemstoneImage[];
   faqs: GemstoneFAQ[];
 }

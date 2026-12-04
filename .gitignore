@@ -16,6 +16,10 @@ dist/
 *.log
 *.log*
 
+# Local fallback uploaded media during development/testing
+apps/web/public/uploads/
+public/uploads/
+
 # Environment variables & secrets
 .env
 .env.local

@@ -7,6 +7,9 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd, createBreadcrumbSchema, createLocalBusinessSchema } from "@/lib/seo/json-ld";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Contact Gemstone Trading Desk | Bangkok Office | Libra Gems",
@@ -15,7 +18,20 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/contact",
 });
 
-export default function ContactPage() {
+interface ContactPageProps {
+  searchParams?: Promise<{ gemstone?: string }>;
+}
+
+export default async function ContactPage({ searchParams }: ContactPageProps) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const publishedGemstones = await getPublishedGemstones();
+  const availableGemstones = publishedGemstones.map((g) => ({
+    label: `${g.name} (${g.lotReference})`,
+    value: `${g.name} (${g.lotReference})`,
+  }));
+  const initialGemstone =
+    typeof resolvedParams?.gemstone === "string" ? resolvedParams.gemstone : "";
+
   const breadcrumbs = [
     { label: "Home", href: "/" },
     { label: "Contact Trading Desk" },
@@ -142,7 +158,10 @@ export default function ContactPage() {
                     <div className="h-96 rounded-2xl border border-border bg-ivory p-8 animate-pulse" />
                   }
                 >
-                  <EnquiryForm />
+                  <EnquiryForm
+                    initialGemstone={initialGemstone}
+                    availableGemstones={availableGemstones}
+                  />
                 </Suspense>
               </div>
             </div>

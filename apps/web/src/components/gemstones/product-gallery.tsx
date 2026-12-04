@@ -16,9 +16,9 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
 
   const activeImage = images[selectedIndex] || {
-    src: "/images/gemstones/hero-editorial-inventory.svg",
+    src: "/images/gemstones/hero-editorial-inventory.jpg",
     alt: productName,
-    caption: "Gemstone parcel overview",
+    caption: "Gemstone presentation view",
     view: "overview",
   };
 

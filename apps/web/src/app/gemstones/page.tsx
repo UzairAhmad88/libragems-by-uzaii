@@ -6,9 +6,11 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { CategoryCards } from "@/components/gemstones/category-cards";
 import { CatalogueGrid } from "@/components/gemstones/catalogue-grid";
-import { getAllGemstones } from "@/data/gemstones";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd, createCollectionPageSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Wholesale Gemstones Catalogue | Rough & Cut Gems Bangkok | Libra Gems",
@@ -17,8 +19,14 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/gemstones",
 });
 
-export default function GemstonesCataloguePage() {
-  const gemstones = getAllGemstones();
+export default async function GemstonesCataloguePage() {
+  const gemstones = await getPublishedGemstones();
+  const singleStonesCount = gemstones.filter(
+    (g) => g.catalogCategory === "faceted-single-stones"
+  ).length;
+  const lotsCount = gemstones.filter(
+    (g) => g.catalogCategory === "gemstone-lots"
+  ).length;
 
   const breadcrumbs = [
     { label: "Home", href: "/" },
@@ -58,7 +66,7 @@ export default function GemstonesCataloguePage() {
         <section className="border-b border-border bg-offwhite py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Category Showcase Cards */}
-            <CategoryCards />
+            <CategoryCards singleStonesCount={singleStonesCount} lotsCount={lotsCount} />
 
             {/* Complete Product Grid */}
             <CatalogueGrid initialGemstones={gemstones} />

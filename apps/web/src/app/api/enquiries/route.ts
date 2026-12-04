@@ -18,10 +18,12 @@ const enquirySchema = z.object({
   enquiryType: z
     .enum(["gemstone_lot", "parcel_split", "custom_sourcing", "showroom_appointment", "general_wholesale"])
     .default("gemstone_lot"),
-  gemstoneId: z.string().uuid().optional(),
+  gemstoneId: z.string().trim().max(120).optional().or(z.literal("")),
   sourcePage: z.string().trim().max(200).optional().default(""),
   websiteUrlTrap: z.string().optional().default(""), // Honeypot field
 });
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +139,9 @@ export async function POST(request: NextRequest) {
       const client = adminClient || (await createClient());
 
       if (client) {
+        const linkedGemstoneUuid =
+          data.gemstoneId && UUID_PATTERN.test(data.gemstoneId) ? data.gemstoneId : null;
+
         const { data: inserted, error: insertError } = await client
           .from("enquiries")
           .insert({
@@ -150,7 +155,7 @@ export async function POST(request: NextRequest) {
             subject,
             message: data.message,
             enquiry_type: data.enquiryType,
-            gemstone_id: data.gemstoneId || null,
+            gemstone_id: linkedGemstoneUuid,
             source_page: data.sourcePage || null,
             ip_hash: ipHash,
             status: "new",

@@ -3,15 +3,34 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { GemstoneProduct } from "@/types/gemstone";
 import { Badge } from "@/components/ui/badge";
+import { CURRENCY_OPTIONS } from "@/lib/gemstones/constants";
 
 export interface ProductCardProps {
   product: GemstoneProduct;
   priority?: boolean;
 }
 
+export function formatProductPrice(product: GemstoneProduct): string {
+  if (
+    product.isPriceVisible &&
+    !product.enquiryOnly &&
+    product.priceAmount !== null &&
+    product.priceAmount !== undefined &&
+    product.priceAmount > 0
+  ) {
+    const curr = CURRENCY_OPTIONS.find((c) => c.value === (product.priceCurrency || "USD"));
+    const symbol = curr?.symbol || "$";
+    return `${product.priceCurrency || "USD"} ${symbol}${product.priceAmount.toLocaleString("en-US", {
+      minimumFractionDigits: product.priceAmount % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+  return "Price on Application";
+}
+
 export function ProductCard({ product, priority = false }: ProductCardProps) {
   const primaryImage = product.images[0] || {
-    src: "/images/gemstones/hero-editorial-inventory.svg",
+    src: "/images/gemstones/hero-editorial-inventory.jpg",
     alt: product.name,
   };
 
@@ -21,6 +40,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       : product.treatment.cibjoCode === "T"
       ? "stabilized"
       : "default";
+
+  const availabilityStatus = product.availabilityStatus || "in_stock";
+  const priceLabel = formatProductPrice(product);
 
   return (
     <article className="group relative flex flex-col rounded-2xl border border-border bg-ivory p-5 sm:p-6 transition-all duration-300 hover:border-champagne hover:shadow-subtle">
@@ -34,16 +56,28 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           priority={priority}
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
+
+        {/* Availability status pill only when Reserved or Sold (keeps In-Stock frame clean) */}
+        {availabilityStatus === "reserved" && (
+          <span className="absolute right-3 top-3 z-10 rounded-full bg-amber-100/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 border border-amber-300 shadow-sm">
+            Reserved
+          </span>
+        )}
+        {availabilityStatus === "sold" && (
+          <span className="absolute right-3 top-3 z-10 rounded-full bg-stone/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white border border-white/20 shadow-sm">
+            Sold
+          </span>
+        )}
       </div>
 
       {/* Content Block */}
       <div className="mt-4 flex flex-1 flex-col">
         {/* Top Identification Row: Lot Reference + CIBJO Status Badge */}
-        <div className="flex items-center justify-between text-xs pb-1">
-          <span className="font-mono text-[11px] font-semibold tracking-wider text-stone/80">
+        <div className="flex items-center justify-between gap-2 text-xs pb-1">
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-stone/80 truncate">
             {product.lotReference}
           </span>
-          <Badge variant={treatmentBadgeVariant} className="text-[10px] font-semibold py-0.5 px-2">
+          <Badge variant={treatmentBadgeVariant} className="text-[10px] font-semibold py-0.5 px-2 shrink-0">
             Code {product.treatment.cibjoCode} • {product.treatment.name}
           </Badge>
         </div>
@@ -58,31 +92,42 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
         {/* Mineral Species & Form */}
         <p className="mt-1 text-xs font-medium text-stone">
-          {product.species} • <span className="text-forest-deep">{product.form}</span>
+          {product.species || product.variety || "Natural Gemstone"} •{" "}
+          <span className="text-forest-deep">{product.form}</span>
         </p>
 
         {/* Short Description */}
-        <p className="mt-2.5 text-xs leading-relaxed text-stone/90 line-clamp-2">
-          {product.shortDescription}
-        </p>
+        {product.shortDescription && (
+          <p className="mt-2.5 text-xs leading-relaxed text-stone/90 line-clamp-2">
+            {product.shortDescription}
+          </p>
+        )}
 
         {/* Key Trade Specifications */}
         <div className="mt-4 border-t border-border/70 pt-3">
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-stone/70">Origin</dt>
-              <dd className="font-semibold text-forest-deep mt-0.5">{product.origin.country}</dd>
+              <dt className="text-[10px] uppercase tracking-wider text-stone/70">
+                {product.origin.country ? "Origin" : "Pricing"}
+              </dt>
+              <dd className="font-semibold text-forest-deep mt-0.5">
+                {product.origin.country || priceLabel}
+              </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-stone/70">Lot Weight</dt>
-              <dd className="font-semibold text-forest-deep mt-0.5 tabular-nums">{product.lotWeight}</dd>
+              <dt className="text-[10px] uppercase tracking-wider text-stone/70">
+                {product.lotWeight ? "Weight" : "Commercial"}
+              </dt>
+              <dd className="font-semibold text-forest-deep mt-0.5 tabular-nums">
+                {product.lotWeight || priceLabel}
+              </dd>
             </div>
           </dl>
         </div>
 
         {/* Clean Action Footer */}
         <div className="mt-5 flex items-center justify-between border-t border-border/50 pt-3.5 text-xs font-bold uppercase tracking-wider text-forest transition-colors group-hover:text-forest-deep">
-          <span>Inspect Lot Dossier</span>
+          <span>{availabilityStatus === "sold" ? "View Archive Record" : "Inspect Lot Dossier"}</span>
           <ArrowRight className="h-4 w-4 text-champagne transition-transform duration-200 group-hover:translate-x-1" />
         </div>
       </div>

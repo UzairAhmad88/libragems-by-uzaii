@@ -5,9 +5,11 @@ import { ArrowRight, Clock, ShieldCheck, Scale, MapPin } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ProductCard } from "@/components/gemstones/product-card";
-import { getAllGemstones } from "@/data/gemstones";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { getAllInsights } from "@/data/insights";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Libra Gems & Trading Co. | Natural & Wholesale Gemstones",
@@ -16,8 +18,10 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/",
 });
 
-export default function HomePage() {
-  const gemstones = getAllGemstones();
+export default async function HomePage() {
+  const allPublished = await getPublishedGemstones();
+  const featured = allPublished.filter((g) => g.isFeatured);
+  const gemstones = (featured.length > 0 ? featured : allPublished).slice(0, 6);
   const featuredInsights = getAllInsights().slice(0, 2);
 
   return (

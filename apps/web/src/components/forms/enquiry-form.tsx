@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 
 export interface EnquiryFormProps {
   initialGemstone?: string;
+  gemstoneId?: string;
+  availableGemstones?: Array<{ label: string; value: string }>;
   className?: string;
 }
 
@@ -31,7 +33,12 @@ interface FormErrors {
   submit?: string;
 }
 
-export function EnquiryForm({ initialGemstone = "", className }: EnquiryFormProps) {
+export function EnquiryForm({
+  initialGemstone = "",
+  gemstoneId,
+  availableGemstones,
+  className,
+}: EnquiryFormProps) {
   const [formData, setFormData] = React.useState<FormState>({
     fullName: "",
     businessEmail: "",
@@ -101,7 +108,11 @@ export function EnquiryForm({ initialGemstone = "", className }: EnquiryFormProp
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          ...(gemstoneId ? { gemstoneId } : {}),
+          sourcePage: typeof window !== "undefined" ? window.location.pathname : "",
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -401,15 +412,35 @@ export function EnquiryForm({ initialGemstone = "", className }: EnquiryFormProp
                 )}
               >
                 <option value="">-- Select Material --</option>
-                <option value="Rough Hessonite Garnet (LG-HG-001)">
-                  Rough Hessonite Garnet (Lot LG-HG-001)
-                </option>
-                <option value="Commercial Turquoise (LG-TQ-001)">
-                  Commercial Turquoise (Lot LG-TQ-001)
-                </option>
-                <option value="Afghanistan Cut Rubellite (LG-RUB-AFGHAN)">
-                  Afghanistan Cut Rubellite (LG-RUB-AFGHAN)
-                </option>
+                {initialGemstone &&
+                  !(availableGemstones || []).some((g) => g.value === initialGemstone) &&
+                  ![
+                    "Rough Hessonite Garnet (LG-HG-001)",
+                    "Commercial Turquoise (LG-TQ-001)",
+                    "Afghanistan Cut Rubellite (LG-RUB-AFGHAN)",
+                    "General Wholesale Inquiry",
+                  ].includes(initialGemstone) && (
+                    <option value={initialGemstone}>{initialGemstone}</option>
+                  )}
+                {availableGemstones && availableGemstones.length > 0 ? (
+                  availableGemstones.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="Rough Hessonite Garnet (LG-HG-001)">
+                      Rough Hessonite Garnet (Lot LG-HG-001)
+                    </option>
+                    <option value="Commercial Turquoise (LG-TQ-001)">
+                      Commercial Turquoise (Lot LG-TQ-001)
+                    </option>
+                    <option value="Afghanistan Cut Rubellite (LG-RUB-AFGHAN)">
+                      Afghanistan Cut Rubellite (LG-RUB-AFGHAN)
+                    </option>
+                  </>
+                )}
                 <option value="General Wholesale Inquiry">
                   General Wholesale / Custom Sourcing Request
                 </option>

@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { GEMSTONE_PRODUCTS } from "@/data/gemstones";
+import { listAdminGemstones } from "@/lib/gemstones/repository";
+
+export const dynamic = "force-dynamic";
 
 interface DashboardEnquiry {
   id: string;
@@ -59,7 +61,8 @@ const FALLBACK_ENQUIRIES: DashboardEnquiry[] = [
 
 export default async function AdminDashboardPage() {
   let enquiries = FALLBACK_ENQUIRIES;
-  let gemstoneCount = GEMSTONE_PRODUCTS.length;
+  const adminGemstones = await listAdminGemstones();
+  let gemstoneCount = adminGemstones.length;
   let totalEnquiriesCount = FALLBACK_ENQUIRIES.length;
   let newEnquiriesCount = FALLBACK_ENQUIRIES.filter((e) => e.status === "new").length;
 
@@ -300,30 +303,50 @@ export default async function AdminDashboardPage() {
           </div>
 
           <div className="space-y-3">
-            {GEMSTONE_PRODUCTS.map((gem) => (
+            {adminGemstones.slice(0, 6).map((gem) => (
               <div
                 key={gem.id}
                 className="rounded-xl border border-border bg-white p-4 shadow-subtle hover:border-champagne/60 transition-colors"
               >
-                <div className="flex items-start justify-between">
-                  <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <span className="font-mono text-[10px] font-semibold text-stone uppercase tracking-wider">
                       {gem.lotReference}
                     </span>
-                    <h4 className="font-serif text-sm font-medium text-forest-deep mt-0.5">
+                    <h4 className="font-serif text-sm font-medium text-forest-deep mt-0.5 truncate">
                       {gem.name}
                     </h4>
                   </div>
-                  <span className="inline-block px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    Active
+                  <span
+                    className={`inline-block shrink-0 px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                      gem.publicationStatus === "published"
+                        ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                        : gem.publicationStatus === "draft"
+                        ? "bg-amber-100 text-amber-800 border-amber-200"
+                        : "bg-stone/10 text-stone border-border"
+                    }`}
+                  >
+                    {gem.publicationStatus === "published"
+                      ? "Published"
+                      : gem.publicationStatus === "draft"
+                      ? "Draft"
+                      : "Unpublished"}
                   </span>
                 </div>
 
                 <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-[11px] text-stone">
                   <span>{gem.form}</span>
-                  <span>CIBJO {gem.treatment.cibjoCode}</span>
+                  <span>
+                    {gem.treatment?.cibjoCode
+                      ? `CIBJO ${gem.treatment.cibjoCode}`
+                      : (typeof gem.origin === "string" ? gem.origin : gem.origin?.country) || "Inventory"}
+                  </span>
                   <Link
-                    href={`/catalogue/${gem.slug}`}
+                    href={
+                      gem.publicationStatus === "published"
+                        ? `/gemstones/${gem.slug}`
+                        : `/admin/gemstones/${gem.id}/preview`
+                    }
                     target="_blank"
                     className="text-forest font-medium hover:underline"
                   >

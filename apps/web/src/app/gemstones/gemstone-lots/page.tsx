@@ -6,10 +6,12 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ProductCard } from "@/components/gemstones/product-card";
-import { getGemstoneLots } from "@/data/gemstones";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { getCategoryBySlug } from "@/data/categories";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd, createCollectionPageSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
+
+export const dynamic = "force-dynamic";
 
 const categoryDef = getCategoryBySlug("gemstone-lots")!;
 
@@ -20,8 +22,10 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/gemstones/gemstone-lots",
 });
 
-export default function GemstoneLotsPage() {
-  const products = getGemstoneLots();
+export default async function GemstoneLotsPage() {
+  const products = await getPublishedGemstones({
+    catalogSection: "gemstone-lots",
+  });
 
   const breadcrumbs = [
     { label: "Home", href: "/" },
@@ -113,11 +117,22 @@ export default function GemstoneLotsPage() {
             </div>
 
             {/* Product Cards Grid */}
-            <div className="mt-8 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((gem, idx) => (
-                <ProductCard key={gem.slug} product={gem} priority={idx === 0} />
-              ))}
-            </div>
+            {products.length > 0 ? (
+              <div className="mt-8 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                {products.map((gem, idx) => (
+                  <ProductCard key={gem.slug} product={gem} priority={idx === 0} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 rounded-2xl border border-border bg-white p-10 text-center space-y-3">
+                <p className="font-heading text-lg font-bold text-forest-deep">
+                  No Published Wholesale Lots Currently Listed
+                </p>
+                <p className="text-xs text-stone max-w-md mx-auto">
+                  Commercial parcels are being sorted and catalogued at our Bangkok trading floor. Contact our trade desk for current parcel availability.
+                </p>
+              </div>
+            )}
 
             {/* Inquiries Box */}
             <div className="mt-12 rounded-2xl border border-border bg-ivory p-6 sm:p-8 md:grid-cols-2 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-6">

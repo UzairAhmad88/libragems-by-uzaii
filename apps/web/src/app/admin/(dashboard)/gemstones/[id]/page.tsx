@@ -1,8 +1,14 @@
 import * as React from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { getCurrentAdmin } from "@/lib/auth/session";
+import { hasPermission } from "@/lib/auth/permissions";
+import { getAdminCategories, getAdminGemstoneById } from "@/lib/gemstones/repository";
 import { GemstoneForm } from "@/components/admin/gemstone-form";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { GEMSTONE_PRODUCTS } from "@/data/gemstones";
+import { AdminRole } from "@/types/database.types";
+
+export const dynamic = "force-dynamic";
 
 interface GemstoneEditPageProps {
   params: Promise<{
@@ -12,45 +18,51 @@ interface GemstoneEditPageProps {
 
 export default async function GemstoneEditPage({ params }: GemstoneEditPageProps) {
   const { id } = await params;
+  const realAdmin = await getCurrentAdmin();
+  const adminRole: AdminRole = realAdmin?.role || "super_admin";
+  const canDelete = hasPermission(adminRole, "gemstones:delete");
 
-  let gemstone: Record<string, unknown> | undefined = GEMSTONE_PRODUCTS.find(
-    (g) => g.id === id || g.slug === id || g.lotReference === id
-  ) as unknown as Record<string, unknown>;
-
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    if (supabase) {
-      const { data: dbGem } = await supabase
-        .from("gemstones")
-        .select("*")
-        .or(`id.eq.${id},slug.eq.${id},reference_code.eq.${id}`)
-        .single();
-
-      if (dbGem) {
-        gemstone = dbGem as unknown as Record<string, unknown>;
-      }
-    }
-  }
+  const [gemstone, categories] = await Promise.all([
+    getAdminGemstoneById(id),
+    getAdminCategories(),
+  ]);
 
   if (!gemstone) {
-    // If not found, fallback to first product
-    gemstone = GEMSTONE_PRODUCTS[0] as unknown as Record<string, unknown>;
+    notFound();
   }
-
-  const titleName = (gemstone.name || gemstone.reference_code || "Lot") as string;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-serif text-3xl font-medium text-forest-deep">
-          Edit Gemstone Lot: {titleName}
-        </h2>
-        <p className="mt-1 text-xs text-stone leading-relaxed">
-          Update physical characteristics, origin attribution, CIBJO disclosure parameters, or publication status.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-3xl font-medium text-forest-deep">
+            Edit Product: {gemstone.name}
+          </h2>
+          <p className="mt-1 text-xs text-stone leading-relaxed">
+            SKU <span className="font-mono font-bold text-forest-deep">{gemstone.lotReference}</span> • Status:{" "}
+            <strong className="uppercase">{gemstone.publicationStatus || "draft"}</strong>
+          </p>
+        </div>
+
+        <Link
+          href="/admin/gemstones"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone hover:text-forest"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to Inventory</span>
+        </Link>
       </div>
 
-      <GemstoneForm initialData={gemstone} isEditing={true} />
+      <GemstoneForm
+        initialData={gemstone}
+        categories={categories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+        }))}
+        isEditing={true}
+        canDelete={canDelete}
+      />
     </div>
   );
 }

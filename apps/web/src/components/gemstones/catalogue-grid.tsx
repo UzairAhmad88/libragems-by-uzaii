@@ -73,11 +73,22 @@ export function CatalogueGrid({ initialGemstones }: CatalogueGridProps) {
       </div>
 
       {/* Product Grid */}
-      <div className="mt-8 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {filteredGemstones.map((gem, idx) => (
-          <ProductCard key={gem.slug} product={gem} priority={idx === 0} />
-        ))}
-      </div>
+      {filteredGemstones.length > 0 ? (
+        <div className="mt-8 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredGemstones.map((gem, idx) => (
+            <ProductCard key={gem.slug} product={gem} priority={idx === 0} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-8 rounded-2xl border border-border bg-white p-10 text-center space-y-2">
+          <p className="font-heading text-lg font-bold text-forest-deep">
+            No Published Gemstones in This Category
+          </p>
+          <p className="text-xs text-stone">
+            Select another category filter or contact our Bangkok trading desk for bespoke sourcing.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

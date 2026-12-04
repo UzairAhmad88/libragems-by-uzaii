@@ -1,16 +1,18 @@
 import type { MetadataRoute } from "next";
 import { getCanonicalUrl } from "@/lib/seo/site-url";
-import { getAllGemstones } from "@/data/gemstones";
+import { getPublishedGemstones } from "@/lib/gemstones/repository";
 import { getAllInsights } from "@/data/insights";
+
+export const dynamic = "force-dynamic";
 
 /**
  * Dynamic XML Sitemap Generation for LibraGems
  * Conforms to Google Search Central sitemap protocol.
  * Dynamically queries published gemstone catalogue entries and educational insights.
- * Uses stable, non-volatile modification timestamps rather than current execution time.
+ * Excludes all draft, unpublished, and archived entries.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
-  const publishedGemstones = getAllGemstones();
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const publishedGemstones = await getPublishedGemstones();
   const publishedInsights = getAllInsights();
 
   // Baseline stable dates for static sections
