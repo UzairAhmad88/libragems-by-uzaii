@@ -107,13 +107,33 @@ export default async function GemstoneLotsPage() {
                 </p>
               </div>
 
-              <Link
-                href="/gemstones/faceted-single-stones"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-forest-deep transition-colors"
-              >
-                <span>Switch to Faceted Single Stones</span>
-                <ArrowRight className="h-3.5 w-3.5 text-champagne" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <Link
+                  href="/gemstones/rough"
+                  className="font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  Rough Parcels
+                </Link>
+                <Link
+                  href="/gemstones/mineral"
+                  className="font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  Minerals &amp; Slabs
+                </Link>
+                <Link
+                  href="/gemstones/beads"
+                  className="font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  Stone Beads
+                </Link>
+                <Link
+                  href="/gemstones/faceted-single-stones"
+                  className="inline-flex items-center gap-1.5 font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  <span>Switch to Faceted Single Stones</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-champagne" />
+                </Link>
+              </div>
             </div>
 
             {/* Product Cards Grid */}

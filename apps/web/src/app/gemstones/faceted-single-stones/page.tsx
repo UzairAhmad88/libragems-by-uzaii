@@ -107,13 +107,21 @@ export default async function FacetedSingleStonesPage() {
                 </p>
               </div>
 
-              <Link
-                href="/gemstones/gemstone-lots"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-forest-deep transition-colors"
-              >
-                <span>Switch to Gemstone Lots</span>
-                <ArrowRight className="h-3.5 w-3.5 text-champagne" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <Link
+                  href="/gemstones/cut"
+                  className="font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  Cut &amp; Faceted Hub
+                </Link>
+                <Link
+                  href="/gemstones/gemstone-lots"
+                  className="inline-flex items-center gap-1.5 font-semibold text-forest hover:text-forest-deep transition-colors"
+                >
+                  <span>Switch to Gemstone Lots</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-champagne" />
+                </Link>
+              </div>
             </div>
 
             {/* Product Cards Grid */}

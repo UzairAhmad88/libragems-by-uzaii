@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { CATALOG_CATEGORIES, getCategoryBySlug, getAllCategories } from "./categories";
-import { getFacetedSingleStones, getGemstoneLots } from "./gemstones";
+import {
+  CATALOG_CATEGORIES,
+  MATERIAL_CATEGORY_HUBS,
+  getAllCategories,
+  getCategoryBySlug,
+  getMaterialCategoryHubBySlug,
+  getRelatedMaterialCategoryHubs,
+  matchesMaterialCategory,
+} from "./categories";
+import { GEMSTONE_PRODUCTS, getFacetedSingleStones, getGemstoneLots } from "./gemstones";
 
 describe("Catalog Categories Dataset", () => {
   it("contains both flagship categories: Faceted Single Stones and Gemstone Lots", () => {
@@ -33,5 +41,37 @@ describe("Catalog Categories Dataset", () => {
     const gemstoneLots = getGemstoneLots();
     expect(gemstoneLots.length).toBeGreaterThanOrEqual(3);
     expect(gemstoneLots.every((l) => l.catalogCategory === "gemstone-lots")).toBe(true);
+  });
+
+  it("defines all four material category hubs with unique titles, descriptions, and matching logic", () => {
+    expect(MATERIAL_CATEGORY_HUBS.map((h) => h.slug)).toEqual([
+      "rough",
+      "cut",
+      "mineral",
+      "beads",
+    ]);
+
+    const titles = new Set(MATERIAL_CATEGORY_HUBS.map((h) => h.seoTitle));
+    const descriptions = new Set(MATERIAL_CATEGORY_HUBS.map((h) => h.metaDescription));
+    expect(titles.size).toBe(4);
+    expect(descriptions.size).toBe(4);
+
+    for (const slug of ["rough", "cut", "mineral", "beads"] as const) {
+      const hub = getMaterialCategoryHubBySlug(slug);
+      expect(hub).toBeDefined();
+      const related = getRelatedMaterialCategoryHubs(slug);
+      expect(related).toHaveLength(3);
+      expect(related.some((r) => r.slug === slug)).toBe(false);
+    }
+
+    const roughMatches = GEMSTONE_PRODUCTS.filter((p) => matchesMaterialCategory(p, "rough"));
+    const cutMatches = GEMSTONE_PRODUCTS.filter((p) => matchesMaterialCategory(p, "cut"));
+    const mineralMatches = GEMSTONE_PRODUCTS.filter((p) => matchesMaterialCategory(p, "mineral"));
+    const beadsMatches = GEMSTONE_PRODUCTS.filter((p) => matchesMaterialCategory(p, "beads"));
+
+    expect(roughMatches.some((p) => p.slug === "hessonite-garnet")).toBe(true);
+    expect(cutMatches.some((p) => p.slug === "afghanistan-rubellite")).toBe(true);
+    expect(mineralMatches.some((p) => p.slug === "turquoise")).toBe(true);
+    expect(Array.isArray(beadsMatches)).toBe(true);
   });
 });

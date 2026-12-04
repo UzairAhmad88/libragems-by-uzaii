@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 /**
  * Dynamic XML Sitemap Generation for LibraGems
  * Conforms to Google Search Central sitemap protocol.
- * Dynamically queries published gemstone catalogue entries and educational insights.
- * Excludes all draft, unpublished, and archived entries.
+ * Dynamically queries published gemstone catalogue entries, all 6 trading categories,
+ * and educational insights. Excludes all draft, unpublished, and archived entries.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const publishedGemstones = await getPublishedGemstones();
@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Baseline stable dates for static sections
   const coreReleaseDate = new Date("2026-11-10T00:00:00.000Z");
+  const categoryHubDate = new Date("2026-12-05T00:00:00.000Z");
   const institutionalDate = new Date("2026-11-07T00:00:00.000Z");
   const legalDate = new Date("2026-10-15T00:00:00.000Z");
   const catalogueLotDate = new Date("2026-11-08T00:00:00.000Z");
@@ -31,21 +32,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: getCanonicalUrl("/gemstones"),
-      lastModified: coreReleaseDate,
+      lastModified: categoryHubDate,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: getCanonicalUrl("/gemstones/faceted-single-stones"),
-      lastModified: coreReleaseDate,
+      lastModified: categoryHubDate,
       changeFrequency: "weekly",
       priority: 0.85,
     },
     {
       url: getCanonicalUrl("/gemstones/gemstone-lots"),
-      lastModified: coreReleaseDate,
+      lastModified: categoryHubDate,
       changeFrequency: "weekly",
       priority: 0.85,
+    },
+    {
+      url: getCanonicalUrl("/gemstones/rough"),
+      lastModified: categoryHubDate,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: getCanonicalUrl("/gemstones/cut"),
+      lastModified: categoryHubDate,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: getCanonicalUrl("/gemstones/mineral"),
+      lastModified: categoryHubDate,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: getCanonicalUrl("/gemstones/beads"),
+      lastModified: categoryHubDate,
+      changeFrequency: "weekly",
+      priority: 0.8,
     },
     {
       url: getCanonicalUrl("/quality-sourcing"),
@@ -85,13 +110,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Dynamic published gemstone lot entries
-  const gemstoneEntries: MetadataRoute.Sitemap = publishedGemstones.map((gem) => ({
-    url: getCanonicalUrl(`/gemstones/${gem.slug}`),
-    lastModified: catalogueLotDate,
-    changeFrequency: "weekly",
-    priority: 0.9,
-  }));
+  // Dynamic published gemstone lot entries with real timestamps
+  const gemstoneEntries: MetadataRoute.Sitemap = publishedGemstones.map((gem) => {
+    const parsedUpdated = gem.updatedAt ? new Date(gem.updatedAt) : null;
+    const lastModified =
+      parsedUpdated && !isNaN(parsedUpdated.getTime()) ? parsedUpdated : catalogueLotDate;
+
+    return {
+      url: getCanonicalUrl(`/gemstones/${gem.slug}`),
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    };
+  });
 
   // Dynamic published educational insights
   const insightEntries: MetadataRoute.Sitemap = publishedInsights.map((article) => ({

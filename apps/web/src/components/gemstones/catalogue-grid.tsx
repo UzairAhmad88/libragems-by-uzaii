@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { GemstoneProduct } from "@/types/gemstone";
 import { ProductCard } from "@/components/gemstones/product-card";
+import { matchesMaterialCategory } from "@/data/categories";
 import { cn } from "@/lib/utils";
 
 export interface CatalogueGridProps {
@@ -27,6 +29,9 @@ export function CatalogueGrid({ initialGemstones }: CatalogueGridProps) {
     }
     if (selectedCategory === "gemstone-lots") {
       return initialGemstones.filter((g) => g.catalogCategory === "gemstone-lots");
+    }
+    if (selectedCategory === "rough" || selectedCategory === "mineral") {
+      return initialGemstones.filter((g) => matchesMaterialCategory(g, selectedCategory));
     }
     return initialGemstones.filter(
       (g) => g.category === selectedCategory || g.catalogCategory === selectedCategory
@@ -62,14 +67,26 @@ export function CatalogueGrid({ initialGemstones }: CatalogueGridProps) {
         })}
       </div>
 
-      {/* Grid count summary */}
+      {/* Grid count summary + crawlable category links */}
       <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-stone">
         <span>
           Showing {filteredGemstones.length} of {initialGemstones.length} catalogued materials
         </span>
-        <span className="font-mono text-[11px] text-forest">
-          Physical Bangkok Holdings • B2B Only
-        </span>
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <span className="text-stone/70">Dedicated Hubs:</span>
+          <Link href="/gemstones/rough" className="font-medium text-forest hover:underline">
+            Rough
+          </Link>
+          <Link href="/gemstones/cut" className="font-medium text-forest hover:underline">
+            Cut
+          </Link>
+          <Link href="/gemstones/mineral" className="font-medium text-forest hover:underline">
+            Minerals
+          </Link>
+          <Link href="/gemstones/beads" className="font-medium text-forest hover:underline">
+            Beads
+          </Link>
+        </div>
       </div>
 
       {/* Product Grid */}

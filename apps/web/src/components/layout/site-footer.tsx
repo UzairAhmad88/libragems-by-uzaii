@@ -57,8 +57,40 @@ export function SiteFooter() {
                   Gemstone Lots &amp; Parcels
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/gemstones/rough"
+                  className="hover:text-white transition-colors"
+                >
+                  Rough Gemstones Supplier
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/gemstones/cut"
+                  className="hover:text-white transition-colors"
+                >
+                  Cut &amp; Faceted Gemstones
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/gemstones/mineral"
+                  className="hover:text-white transition-colors"
+                >
+                  Natural Mineral Specimens
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/gemstones/beads"
+                  className="hover:text-white transition-colors"
+                >
+                  Stone Beads &amp; Calibrated Lots
+                </Link>
+              </li>
               <li className="pt-1 text-white/50 text-[11px] uppercase tracking-wider">
-                Active Offerings:
+                Featured Offerings:
               </li>
               <li>
                 <Link
@@ -74,6 +106,14 @@ export function SiteFooter() {
                   className="hover:text-white transition-colors"
                 >
                   Ceylon Rough Hessonite (5kg)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/gemstones/turquoise"
+                  className="hover:text-white transition-colors"
+                >
+                  Natural Matrix Turquoise Slabs
                 </Link>
               </li>
               <li className="pt-2">
@@ -101,12 +141,12 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/quality-sourcing" className="hover:text-white transition-colors">
-                  CIBJO Treatment Disclosure Protocol
+                  CIBJO Disclosure &amp; Lab Protocols
                 </Link>
               </li>
               <li>
-                <Link href="/quality-sourcing" className="hover:text-white transition-colors">
-                  Bangkok Laboratory Memos (GIT / Lotus / AIGS)
+                <Link href="/insights/gemological-certification-guide" className="hover:text-white transition-colors">
+                  Bangkok Lab Memos (GIT / Lotus / AIGS)
                 </Link>
               </li>
               <li>
