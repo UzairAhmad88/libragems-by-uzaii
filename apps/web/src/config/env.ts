@@ -68,13 +68,23 @@ const envSchema = z.object({
     .default("")
     .transform((v) => (v ? v.trim() : "")),
 
-  // Supabase (Optional in Foundation Phase; enforced in Phase 04)
+  // Supabase (supports both Publishable/Secret and legacy Anon/Service-Role keys)
   NEXT_PUBLIC_SUPABASE_URL: z
     .string()
     .optional()
     .default("")
     .transform(cleanOptionalUrl),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.trim() : "")),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.trim() : "")),
+  SUPABASE_SECRET_KEY: z
     .string()
     .optional()
     .default("")
@@ -202,7 +212,9 @@ export function getEnv(): Env {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
     SMTP_HOST: process.env.SMTP_HOST,

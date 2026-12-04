@@ -1,11 +1,15 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Database } from "@/types/database.types";
-import { isSupabaseAdminConfigured } from "./config";
+import {
+  getSupabaseSecretKey,
+  getSupabaseUrl,
+  isSupabaseAdminConfigured,
+} from "./config";
 
 /**
- * Creates an administrative Supabase client using the service role key.
+ * Creates an administrative Supabase client using the server-only secret / service role key.
  * This client bypasses Row Level Security and should ONLY be used in secure server environments.
- * Returns null if service role credentials are not provided.
+ * Returns null if secret/service-role credentials are not provided.
  */
 export function createAdminClient() {
   if (!isSupabaseAdminConfigured()) {
@@ -13,8 +17,8 @@ export function createAdminClient() {
   }
 
   return createSupabaseClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    getSupabaseUrl(),
+    getSupabaseSecretKey(),
     {
       auth: {
         autoRefreshToken: false,

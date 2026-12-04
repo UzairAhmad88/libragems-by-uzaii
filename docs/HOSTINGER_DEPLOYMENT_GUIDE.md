@@ -35,13 +35,15 @@ Add the following key-value pairs into the **Environment Variables** section in 
 | `SMTP_PASSWORD` | **Mailbox password created in Hostinger Email** | `[Your_Hostinger_Mailbox_Password]` |
 | `SMTP_FROM_NAME` | Outbound sender display name | `Libra Gems & Trading Co.` |
 | `SMTP_FROM_EMAIL` | Outbound sender address | `info@libragems1.com` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL | `https://[project-id].supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key | `eyJhbGciOi...` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role key for admin/outbox operations | `eyJhbGciOi...` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL | `https://kwlfjclyqpefmaqlsonu.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase public publishable key (`sb_publishable_...`) | `sb_publishable_...` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional legacy Supabase anon key fallback (if not using `PUBLISHABLE_KEY`) | `eyJhbGciOi...` |
+| `SUPABASE_SECRET_KEY` | **Server-only** Supabase secret key (`sb_secret_...`) for admin/storage/outbox | `sb_secret_...` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional legacy **server-only** service role key (if not using `SUPABASE_SECRET_KEY`) | `eyJhbGciOi...` |
 | `CRON_SECRET` | Secret token to secure `/api/cron/process-outbox` | `[generate-random-32-char-string]` |
 
 > [!IMPORTANT]
-> Never commit `SMTP_PASSWORD` or `SUPABASE_SERVICE_ROLE_KEY` to git. Only set them directly in Hostinger HPanel.
+> Never commit `SMTP_PASSWORD`, `SUPABASE_SECRET_KEY`, or `SUPABASE_SERVICE_ROLE_KEY` to git or expose them with `NEXT_PUBLIC_`. Only set them directly in Hostinger HPanel.
 
 ---
 

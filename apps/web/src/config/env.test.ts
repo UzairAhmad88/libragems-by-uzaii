@@ -8,7 +8,10 @@ describe("Environment configuration", () => {
     expect(config.NODE_ENV).toBeDefined();
     // Verification that missing credentials do not crash the public shell
     expect(config.RESEND_API_KEY).toBe("");
+    expect(config.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).toBe("");
     expect(config.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe("");
+    expect(config.SUPABASE_SECRET_KEY).toBe("");
+    expect(config.SUPABASE_SERVICE_ROLE_KEY).toBe("");
   });
 
   it("handles empty strings and whitespace safely without failing", () => {

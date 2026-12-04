@@ -44,7 +44,7 @@ export async function loginAdminAction(
   if (!isSupabaseConfigured()) {
     return {
       error:
-        "Database authentication is not configured in this environment. Please provide NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+        "Database authentication is not configured in this environment. Please provide NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY).",
     };
   }
 
