@@ -114,7 +114,7 @@ export function GemstoneDetailView({
                 </span>
               )}
               <h1 className="mt-1 font-heading text-3xl font-extrabold leading-tight tracking-tight text-forest-deep sm:text-4xl">
-                {product.name}
+                {product.seoH1 || product.name}
               </h1>
               {product.tradeTitle && (
                 <p className="mt-2 text-xs font-bold uppercase tracking-wider text-forest">

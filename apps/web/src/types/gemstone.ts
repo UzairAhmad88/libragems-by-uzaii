@@ -126,12 +126,16 @@ export interface GemstoneProduct {
     note: string;
   };
 
-  // Editorial content
+  // Editorial & SEO metadata (optional admin overrides; safe computed defaults if omitted)
   shortDescription: string;
   fullOverview: string;
   geologicalContext: string;
   lapidaryCharacteristics: string;
   commercialApplications: string[];
+  seoTitle?: string;
+  metaDescription?: string;
+  seoH1?: string;
+  socialImagePath?: string;
 
   images: GemstoneImage[];
   faqs: GemstoneFAQ[];

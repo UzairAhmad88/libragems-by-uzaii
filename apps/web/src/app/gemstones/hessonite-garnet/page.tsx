@@ -7,20 +7,22 @@ import {
   getPublishedGemstoneBySlug,
   getRelatedPublishedGemstones,
 } from "@/lib/gemstones/repository";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  generatePublishedGemstonePageMetadata,
+  getGemstoneBreadcrumbs,
+} from "@/lib/gemstones/seo";
 import { JsonLd, createGemstoneProductSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Rough Hessonite Garnet Wholesale | Sri Lanka Alluvial Grossular | Libra Gems",
-  description:
-    "Commercial wholesale rough hessonite garnet parcel (5,000g). Natural untreated grossular garnet from Sri Lanka featuring warm cinnamon-orange hues and diagnostic treacle inclusions.",
-  path: "/gemstones/hessonite-garnet",
-});
+const SLUG = "hessonite-garnet";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePublishedGemstonePageMetadata(SLUG);
+}
 
 export default async function HessoniteGarnetPage() {
-  const product = await getPublishedGemstoneBySlug("hessonite-garnet");
+  const product = await getPublishedGemstoneBySlug(SLUG);
   if (!product) notFound();
 
   const otherProducts = await getRelatedPublishedGemstones(
@@ -28,12 +30,7 @@ export default async function HessoniteGarnetPage() {
     product.catalogCategory,
     2
   );
-
-  const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Gemstone Catalogue", href: "/gemstones" },
-    { label: "Rough Hessonite Garnet" },
-  ];
+  const breadcrumbs = getGemstoneBreadcrumbs(product);
 
   return (
     <>

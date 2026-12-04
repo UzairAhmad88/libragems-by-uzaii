@@ -7,20 +7,22 @@ import {
   getPublishedGemstoneBySlug,
   getRelatedPublishedGemstones,
 } from "@/lib/gemstones/repository";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  generatePublishedGemstonePageMetadata,
+  getGemstoneBreadcrumbs,
+} from "@/lib/gemstones/seo";
 import { JsonLd, createGemstoneProductSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Curated Wholesale Faceted Tourmaline & Garnet Suite Lot | Libra Gems",
-  description:
-    "Curated wholesale suite parcel comprising 12 precision-faceted colored gemstones (rubellite tourmaline and grossular garnet) calibrated for luxury jewelry manufacturing.",
-  path: "/gemstones/wholesale-tourmaline-lot",
-});
+const SLUG = "wholesale-tourmaline-lot";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePublishedGemstonePageMetadata(SLUG);
+}
 
 export default async function WholesaleTourmalineLotPage() {
-  const product = await getPublishedGemstoneBySlug("wholesale-tourmaline-lot");
+  const product = await getPublishedGemstoneBySlug(SLUG);
   if (!product) notFound();
 
   const otherProducts = await getRelatedPublishedGemstones(
@@ -28,13 +30,7 @@ export default async function WholesaleTourmalineLotPage() {
     product.catalogCategory,
     2
   );
-
-  const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Gemstone Catalogue", href: "/gemstones" },
-    { label: "Gemstone Lots", href: "/gemstones/gemstone-lots" },
-    { label: product.name },
-  ];
+  const breadcrumbs = getGemstoneBreadcrumbs(product);
 
   return (
     <>

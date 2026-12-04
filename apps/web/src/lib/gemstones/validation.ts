@@ -144,6 +144,12 @@ export const gemstoneUpsertSchema = z.object({
   colorRange: trimOptionalString(200),
   lotDescription: trimOptionalString(4000),
 
+  // Dynamic SEO overrides
+  seoTitle: trimOptionalString(120),
+  metaDescription: trimOptionalString(320),
+  seoH1: trimOptionalString(180),
+  socialImagePath: trimOptionalString(500),
+
   // Images & Private Supplier Info
   images: z.array(gemstoneImageInputSchema).max(20).optional().default([]),
   privateDetails: privateSupplierInputSchema,

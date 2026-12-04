@@ -149,6 +149,10 @@ export function mapDbRowToGemstoneProduct(
     geologicalContext: row.geological_context || "",
     lapidaryCharacteristics: row.lapidary_characteristics || "",
     commercialApplications: Array.isArray(row.commercial_applications) ? row.commercial_applications : [],
+    seoTitle: row.seo_title || undefined,
+    metaDescription: row.meta_description || undefined,
+    seoH1: row.seo_h1 || undefined,
+    socialImagePath: row.social_image_path || undefined,
 
     images: mappedImages,
     faqs: parsedFaqs,

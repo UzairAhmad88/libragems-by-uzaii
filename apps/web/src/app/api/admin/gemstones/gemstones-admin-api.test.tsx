@@ -22,6 +22,7 @@ import { POST as handleUploadImage, DELETE as handleDeleteImage } from "./upload
 import { GET as handleNextSku } from "./next-sku/route";
 import { POST as handlePublicEnquiry } from "@/app/api/enquiries/route";
 import { createGemstoneProductSchema } from "@/lib/seo/json-ld";
+import { generatePublishedGemstonePageMetadata } from "@/lib/gemstones/seo";
 import sitemap from "@/app/sitemap";
 import { GemstoneDetailView } from "@/components/gemstones/gemstone-detail-view";
 import { ProductCard } from "@/components/gemstones/product-card";
@@ -445,6 +446,10 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
             lotDescription: "Matched oval and cushion calibrated lot.",
             shortDescription: "Matched Vietnamese blue spinel parcel of 42 faceted stones (38.50 ct).",
             description: "Curated parcel of 42 natural unheated blue spinels held at our Bangkok desk.",
+            seoTitle: "Luc Yen Cobalt Spinel Wholesale Suite (42 pcs) | Libra Gems",
+            metaDescription: "Direct B2B wholesale lot of 42 natural Vietnamese cobalt blue spinels graded in Bangkok.",
+            seoH1: "Luc Yen Cobalt Blue Spinel Wholesale Parcel",
+            socialImagePath: img1.storagePath,
             pricingMode: "enquiry_for_price",
             publicationStatus: "published",
             availabilityStatus: "available",
@@ -470,6 +475,14 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       expect(fetchedLot).toBeDefined();
       expect((fetchedLot as unknown as Record<string, unknown>).privateDetails).toBeUndefined();
       expect((await sitemap()).some((e) => e.url.endsWith("/luc-yen-cobalt-spinel-lot"))).toBe(true);
+
+      // Verify dynamic product SEO metadata, brand-deduplicated title, custom ogImage & seoH1
+      const publishedMeta = await generatePublishedGemstonePageMetadata("luc-yen-cobalt-spinel-lot");
+      expect(publishedMeta.title).toBe("Luc Yen Cobalt Spinel Wholesale Suite (42 pcs)");
+      expect(publishedMeta.description).toBe(
+        "Direct B2B wholesale lot of 42 natural Vietnamese cobalt blue spinels graded in Bangkok."
+      );
+      expect(fetchedLot?.seoH1).toBe("Luc Yen Cobalt Blue Spinel Wholesale Parcel");
 
       // Submit commercial enquiry referencing newly published product
       const enqRes = await handlePublicEnquiry(
@@ -498,6 +511,8 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       expect(unpubRes.status).toBe(200);
       expect(await getPublishedGemstoneBySlug("luc-yen-cobalt-spinel-lot")).toBeNull();
       expect((await sitemap()).some((e) => e.url.endsWith("/luc-yen-cobalt-spinel-lot"))).toBe(false);
+      const unpubMeta = await generatePublishedGemstonePageMetadata("luc-yen-cobalt-spinel-lot");
+      expect(unpubMeta.robots).toEqual({ index: false, follow: false });
 
       // Delete permanently
       const delRes = await handleDeleteGemstone(

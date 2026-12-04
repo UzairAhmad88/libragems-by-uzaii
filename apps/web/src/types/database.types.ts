@@ -128,6 +128,10 @@ export interface Database {
           is_featured: boolean;
           is_published: boolean;
           display_order: number;
+          seo_title: string | null;
+          meta_description: string | null;
+          seo_h1: string | null;
+          social_image_path: string | null;
           created_at: string;
           updated_at: string;
           created_by: string | null;
@@ -195,6 +199,10 @@ export interface Database {
           is_featured?: boolean;
           is_published?: boolean;
           display_order?: number;
+          seo_title?: string | null;
+          meta_description?: string | null;
+          seo_h1?: string | null;
+          social_image_path?: string | null;
           created_at?: string;
           updated_at?: string;
           created_by?: string | null;
@@ -262,6 +270,10 @@ export interface Database {
           is_featured?: boolean;
           is_published?: boolean;
           display_order?: number;
+          seo_title?: string | null;
+          meta_description?: string | null;
+          seo_h1?: string | null;
+          social_image_path?: string | null;
           created_at?: string;
           updated_at?: string;
           created_by?: string | null;

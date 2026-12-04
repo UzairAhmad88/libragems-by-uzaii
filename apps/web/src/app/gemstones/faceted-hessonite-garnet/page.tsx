@@ -7,20 +7,22 @@ import {
   getPublishedGemstoneBySlug,
   getRelatedPublishedGemstones,
 } from "@/lib/gemstones/repository";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  generatePublishedGemstonePageMetadata,
+  getGemstoneBreadcrumbs,
+} from "@/lib/gemstones/seo";
 import { JsonLd, createGemstoneProductSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Precision Cushion-Cut Ceylon Hessonite Garnet | Single Faceted Gem | Libra Gems",
-  description:
-    "Fine precision cushion-cut Ceylon hessonite grossular garnet displaying intense cinnamon-honey warmth and authentic optical clarity. Bangkok lab memo available.",
-  path: "/gemstones/faceted-hessonite-garnet",
-});
+const SLUG = "faceted-hessonite-garnet";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePublishedGemstonePageMetadata(SLUG);
+}
 
 export default async function FacetedHessoniteGarnetPage() {
-  const product = await getPublishedGemstoneBySlug("faceted-hessonite-garnet");
+  const product = await getPublishedGemstoneBySlug(SLUG);
   if (!product) notFound();
 
   const otherProducts = await getRelatedPublishedGemstones(
@@ -28,13 +30,7 @@ export default async function FacetedHessoniteGarnetPage() {
     product.catalogCategory,
     2
   );
-
-  const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Gemstone Catalogue", href: "/gemstones" },
-    { label: "Faceted Single Stones", href: "/gemstones/faceted-single-stones" },
-    { label: product.name },
-  ];
+  const breadcrumbs = getGemstoneBreadcrumbs(product);
 
   return (
     <>

@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import sitemap from "./sitemap";
-import { getPublishedGemstones } from "@/lib/gemstones/repository";
+import {
+  createAdminGemstone,
+  deleteAdminGemstone,
+  getPublishedGemstones,
+  patchAdminGemstoneStatus,
+} from "@/lib/gemstones/repository";
+import { gemstoneUpsertSchema } from "@/lib/gemstones/validation";
+import { CATEGORY_IDS } from "@/lib/gemstones/constants";
 import { getAllInsights } from "@/data/insights";
 
 describe("Dynamic XML Sitemap Generator", () => {
@@ -69,5 +76,66 @@ describe("Dynamic XML Sitemap Generator", () => {
         entry.changeFrequency
       );
     });
+  });
+
+  it("excludes draft and unpublished gemstones from sitemap and includes only published products", async () => {
+    const suffix = Date.now().toString(36);
+    const createdIds: string[] = [];
+
+    try {
+      const draftGem = await createAdminGemstone(
+        gemstoneUpsertSchema.parse({
+          name: "Draft Hidden Emerald Parcel",
+          slug: `draft-hidden-emerald-${suffix}`,
+          referenceCode: `LG-DR-${suffix}`.toUpperCase(),
+          categoryId: CATEGORY_IDS.GEMSTONE_LOTS,
+          form: "rough_parcel",
+          publicationStatus: "draft",
+          availabilityStatus: "available",
+          pricingMode: "enquiry_for_price",
+        }),
+        "test-admin"
+      );
+      createdIds.push(draftGem.id);
+
+      const publishedGem = await createAdminGemstone(
+        gemstoneUpsertSchema.parse({
+          name: "Published Peridot Wholesale Lot",
+          slug: `published-peridot-lot-${suffix}`,
+          referenceCode: `LG-PB-${suffix}`.toUpperCase(),
+          categoryId: CATEGORY_IDS.GEMSTONE_LOTS,
+          form: "cut_stone",
+          publicationStatus: "published",
+          availabilityStatus: "available",
+          pricingMode: "enquiry_for_price",
+        }),
+        "test-admin"
+      );
+      createdIds.push(publishedGem.id);
+
+      let urls = (await sitemap()).map((e) => e.url);
+      expect(urls).not.toContain(
+        `https://libragems1.com/gemstones/${draftGem.slug}`
+      );
+      expect(urls).toContain(
+        `https://libragems1.com/gemstones/${publishedGem.slug}`
+      );
+
+      // Unpublish the previously published product -> must drop out of sitemap immediately
+      await patchAdminGemstoneStatus(
+        publishedGem.id,
+        { publicationStatus: "unpublished" },
+        "test-admin"
+      );
+
+      urls = (await sitemap()).map((e) => e.url);
+      expect(urls).not.toContain(
+        `https://libragems1.com/gemstones/${publishedGem.slug}`
+      );
+    } finally {
+      for (const id of createdIds) {
+        await deleteAdminGemstone(id, "test-admin");
+      }
+    }
   });
 });

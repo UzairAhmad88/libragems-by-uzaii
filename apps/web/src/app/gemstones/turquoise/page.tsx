@@ -7,20 +7,22 @@ import {
   getPublishedGemstoneBySlug,
   getRelatedPublishedGemstones,
 } from "@/lib/gemstones/repository";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  generatePublishedGemstonePageMetadata,
+  getGemstoneBreadcrumbs,
+} from "@/lib/gemstones/seo";
 import { JsonLd, createGemstoneProductSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Commercial Turquoise Wholesale | Natural Matrix Slabs & Rough | Libra Gems",
-  description:
-    "Commercial wholesale natural matrix turquoise rough nodules and sawed slabs (12.5 kg parcel). Stabilized to CIBJO Code T standards for high-yield lapidary and jewelry fabrication.",
-  path: "/gemstones/turquoise",
-});
+const SLUG = "turquoise";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePublishedGemstonePageMetadata(SLUG);
+}
 
 export default async function TurquoisePage() {
-  const product = await getPublishedGemstoneBySlug("turquoise");
+  const product = await getPublishedGemstoneBySlug(SLUG);
   if (!product) notFound();
 
   const otherProducts = await getRelatedPublishedGemstones(
@@ -28,12 +30,7 @@ export default async function TurquoisePage() {
     product.catalogCategory,
     2
   );
-
-  const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Gemstone Catalogue", href: "/gemstones" },
-    { label: "Commercial-Quality Turquoise" },
-  ];
+  const breadcrumbs = getGemstoneBreadcrumbs(product);
 
   return (
     <>

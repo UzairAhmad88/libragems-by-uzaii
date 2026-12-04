@@ -4,6 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  formatGemstoneSerpTitle,
+  resolveGemstoneSeoDescription,
+  resolveGemstoneSeoTitle,
+} from "@/lib/gemstones/seo-metadata";
+import {
   ArrowLeft,
   Save,
   Eye,
@@ -176,6 +181,12 @@ export function GemstoneForm({
     priceCurrency: (initialData?.priceCurrency || "USD") as CurrencyCode,
     moq: initialData?.moq || "",
     isFeatured: Boolean(initialData?.isFeatured),
+
+    // Dynamic SEO & Social Metadata Overrides
+    seoTitle: initialData?.seoTitle || "",
+    metaDescription: initialData?.metaDescription || "",
+    seoH1: initialData?.seoH1 || "",
+    socialImagePath: initialData?.socialImagePath || "",
 
     // Private Supplier Details (Admin-only)
     supplierName: initialData?.privateDetails?.supplierName || "",
@@ -365,6 +376,10 @@ export function GemstoneForm({
       individualWeightRange: isLotCategory ? formState.individualWeightRange.trim() || null : null,
       colorRange: isLotCategory ? formState.colorRange.trim() || null : null,
       lotDescription: isLotCategory ? formState.lotDescription.trim() || null : null,
+      seoTitle: formState.seoTitle.trim() || null,
+      metaDescription: formState.metaDescription.trim() || null,
+      seoH1: formState.seoH1.trim() || null,
+      socialImagePath: formState.socialImagePath.trim() || null,
       images: images.map((img, i) => ({
         id: img.id,
         storagePath: img.storagePath,
@@ -458,6 +473,10 @@ export function GemstoneForm({
       geologicalContext: initialData?.geologicalContext || "",
       lapidaryCharacteristics: initialData?.lapidaryCharacteristics || "",
       commercialApplications: initialData?.commercialApplications || [],
+      seoTitle: formState.seoTitle || undefined,
+      metaDescription: formState.metaDescription || undefined,
+      seoH1: formState.seoH1 || undefined,
+      socialImagePath: formState.socialImagePath || undefined,
       images: images.map((img) => ({
         id: img.id,
         src: img.previewUrl || resolveGemstoneImageUrl(img.storagePath),
@@ -1419,6 +1438,170 @@ export function GemstoneForm({
             />
             <span>Featured on Homepage</span>
           </label>
+        </div>
+      </section>
+
+      {/* SECTION: SEO & GOOGLE SEARCH PREVIEW */}
+      <section className="rounded-xl border border-border bg-white p-6 shadow-subtle space-y-5">
+        <div className="border-b border-border pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 className="font-serif text-lg font-medium text-forest-deep">
+              SEO &amp; Search Engine Optimization
+            </h3>
+            <p className="text-xs text-stone mt-0.5">
+              Customize Google title, meta description, page H1, and social sharing image. Leave blank to auto-generate clean defaults from verified product attributes.
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-forest">
+            /gemstones/{formState.slug || "product-slug"}
+          </span>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="seo-title" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+                Custom SEO Title
+              </label>
+              <span
+                className={`text-[10px] font-mono ${
+                  resolveGemstoneSeoTitle({
+                    name: formState.name,
+                    variety: formState.variety,
+                    species: formState.species,
+                    seoTitle: formState.seoTitle,
+                  }).length > 65
+                    ? "text-amber-700 font-semibold"
+                    : "text-stone"
+                }`}
+              >
+                {
+                  resolveGemstoneSeoTitle({
+                    name: formState.name,
+                    variety: formState.variety,
+                    species: formState.species,
+                    seoTitle: formState.seoTitle,
+                  }).length
+                }
+                /65
+              </span>
+            </div>
+            <input
+              id="seo-title"
+              type="text"
+              maxLength={120}
+              value={formState.seoTitle}
+              onChange={(e) => updateField("seoTitle", e.target.value)}
+              placeholder={`${formState.name || "Product Name"} | ${formState.variety || "Natural Gemstone"}`}
+              className="mt-1.5 block w-full rounded-lg border border-border bg-ivory/50 px-3.5 py-2 text-xs text-ink focus:border-forest focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="seo-h1" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+              Product Page H1 Headline (Optional Override)
+            </label>
+            <input
+              id="seo-h1"
+              type="text"
+              maxLength={180}
+              value={formState.seoH1}
+              onChange={(e) => updateField("seoH1", e.target.value)}
+              placeholder={formState.name || "Defaults to Product Name"}
+              className="mt-1.5 block w-full rounded-lg border border-border bg-ivory/50 px-3.5 py-2 text-xs text-ink focus:border-forest focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="seo-meta-desc" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+                Custom Meta Description
+              </label>
+              <span
+                className={`text-[10px] font-mono ${
+                  (formState.metaDescription || formState.shortDescription).trim().length > 160
+                    ? "text-amber-700 font-semibold"
+                    : "text-stone"
+                }`}
+              >
+                {
+                  resolveGemstoneSeoDescription({
+                    name: formState.name,
+                    lotReference: formState.referenceCode,
+                    catalogCategory: isLotCategoryId(formState.categoryId)
+                      ? "gemstone-lots"
+                      : "faceted-single-stones",
+                    metaDescription: formState.metaDescription,
+                    shortDescription: formState.shortDescription,
+                    fullOverview: formState.description,
+                  }).length
+                }
+                /160
+              </span>
+            </div>
+            <textarea
+              id="seo-meta-desc"
+              rows={2}
+              maxLength={320}
+              value={formState.metaDescription}
+              onChange={(e) => updateField("metaDescription", e.target.value)}
+              placeholder="Concise B2B summary describing variety, cut/form, weight, origin, and Bangkok lab memo availability..."
+              className="mt-1.5 block w-full rounded-lg border border-border bg-ivory/50 p-3 text-xs text-ink focus:border-forest focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="seo-social-image" className="block text-xs font-semibold uppercase tracking-wider text-stone">
+              Social Sharing Image (og:image)
+            </label>
+            <select
+              id="seo-social-image"
+              value={formState.socialImagePath}
+              onChange={(e) => updateField("socialImagePath", e.target.value)}
+              className="mt-1.5 block w-full rounded-lg border border-border bg-ivory/50 px-3 py-2 text-xs text-ink focus:border-forest focus:bg-white focus:outline-none"
+            >
+              <option value="">Auto — Use Primary Cover Image</option>
+              {images.map((img, idx) => (
+                <option key={`${img.storagePath}-${idx}`} value={img.storagePath}>
+                  #{idx + 1}: {img.viewType} — {img.altText.slice(0, 45)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Live Search Snippet Preview */}
+        <div className="rounded-xl border border-border/80 bg-ivory/40 p-4 space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-stone">
+            Live Google Search Snippet Preview
+          </span>
+          <p className="text-[11px] font-mono text-emerald-800 truncate">
+            https://libragems1.com/gemstones/{formState.slug || "product-slug"}
+          </p>
+          <p className="text-sm font-semibold text-[#1a0dab] truncate">
+            {formatGemstoneSerpTitle(
+              resolveGemstoneSeoTitle({
+                name: formState.name,
+                variety: formState.variety,
+                species: formState.species,
+                seoTitle: formState.seoTitle,
+              })
+            )}
+          </p>
+          <p className="text-xs text-stone line-clamp-2">
+            {resolveGemstoneSeoDescription({
+              name: formState.name,
+              lotReference: formState.referenceCode,
+              catalogCategory: isLotCategoryId(formState.categoryId)
+                ? "gemstone-lots"
+                : "faceted-single-stones",
+              metaDescription: formState.metaDescription,
+              shortDescription: formState.shortDescription,
+              fullOverview: formState.description,
+            })}
+          </p>
         </div>
       </section>
 

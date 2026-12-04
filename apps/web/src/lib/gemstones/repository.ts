@@ -22,7 +22,7 @@ import {
 } from "./mapper";
 import { GemstoneUpsertInput, generateNextSku, slugifyGemstoneName } from "./validation";
 
-const PUBLIC_GEMSTONE_COLUMNS = [
+const LEGACY_PUBLIC_GEMSTONE_COLUMNS = [
   "id",
   "category_id",
   "name",
@@ -89,6 +89,39 @@ const PUBLIC_GEMSTONE_COLUMNS = [
   "created_by",
   "updated_by",
 ].join(", ");
+
+const SEO_COLUMN_NAMES = [
+  "seo_title",
+  "meta_description",
+  "seo_h1",
+  "social_image_path",
+] as const;
+
+const PUBLIC_GEMSTONE_COLUMNS = [
+  LEGACY_PUBLIC_GEMSTONE_COLUMNS,
+  ...SEO_COLUMN_NAMES,
+].join(", ");
+
+function isMissingSeoColumnError(
+  error: { code?: string; message?: string; details?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  const text = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  if (!text) return false;
+  const referencesSeoColumn = SEO_COLUMN_NAMES.some((col) => text.includes(col));
+  return (
+    referencesSeoColumn ||
+    ((error.code === "42703" || error.code === "PGRST204") && text.includes("seo"))
+  );
+}
+
+function withoutSeoColumns<T extends Record<string, unknown>>(payload: T): T {
+  const clone = { ...payload };
+  for (const col of SEO_COLUMN_NAMES) {
+    delete clone[col];
+  }
+  return clone;
+}
 
 // Local in-memory fallback store used ONLY when Supabase env credentials are not configured
 // (local preview & automated test suites). Preserves full CRUD + Draft/Publish workflow.
@@ -190,7 +223,7 @@ export async function getPublishedGemstones(options?: {
   if (isSupabaseConfigured()) {
     const client = createAdminClient() || (await createClient());
     if (client) {
-      const { data: rows, error } = await client
+      let { data: rows, error } = await client
         .from("gemstones")
         .select(PUBLIC_GEMSTONE_COLUMNS)
         .eq("is_published", true)
@@ -198,6 +231,19 @@ export async function getPublishedGemstones(options?: {
         .neq("availability_status", "archived")
         .order("display_order", { ascending: true })
         .order("updated_at", { ascending: false });
+
+      if (isMissingSeoColumnError(error)) {
+        const retry = await client
+          .from("gemstones")
+          .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+          .eq("is_published", true)
+          .eq("publication_status", "published")
+          .neq("availability_status", "archived")
+          .order("display_order", { ascending: true })
+          .order("updated_at", { ascending: false });
+        rows = retry.data;
+        error = retry.error;
+      }
 
       if (!error && rows) {
         const typedRows = rows as unknown as DbGemstoneRow[];
@@ -244,7 +290,7 @@ export async function getPublishedGemstoneBySlug(slug: string): Promise<Gemstone
   if (isSupabaseConfigured()) {
     const client = createAdminClient() || (await createClient());
     if (client) {
-      const { data: row, error } = await client
+      let { data: row, error } = await client
         .from("gemstones")
         .select(PUBLIC_GEMSTONE_COLUMNS)
         .eq("slug", safeSlug)
@@ -252,6 +298,19 @@ export async function getPublishedGemstoneBySlug(slug: string): Promise<Gemstone
         .eq("publication_status", "published")
         .neq("availability_status", "archived")
         .maybeSingle();
+
+      if (isMissingSeoColumnError(error)) {
+        const retry = await client
+          .from("gemstones")
+          .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+          .eq("slug", safeSlug)
+          .eq("is_published", true)
+          .eq("publication_status", "published")
+          .neq("availability_status", "archived")
+          .maybeSingle();
+        row = retry.data;
+        error = retry.error;
+      }
 
       if (!error) {
         if (!row) return null;
@@ -340,10 +399,19 @@ export async function listAdminGemstones(
       throw new Error("Supabase client unavailable.");
     }
 
-    const { data: rows, error } = await client
+    let { data: rows, error } = await client
       .from("gemstones")
       .select(PUBLIC_GEMSTONE_COLUMNS)
       .order("updated_at", { ascending: false });
+
+    if (isMissingSeoColumnError(error)) {
+      const retry = await client
+        .from("gemstones")
+        .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+        .order("updated_at", { ascending: false });
+      rows = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       throw new Error(`Failed to load gemstones from database: ${error.message}`);
@@ -426,11 +494,21 @@ export async function getAdminGemstoneById(
     const client = isSupabaseAdminConfigured() ? createAdminClient() : await createClient();
     if (!client) return null;
 
-    const { data: row, error } = await client
+    let { data: row, error } = await client
       .from("gemstones")
       .select(PUBLIC_GEMSTONE_COLUMNS)
       .or(`id.eq.${safeKey},slug.eq.${safeKey},reference_code.eq.${safeKey}`)
       .maybeSingle();
+
+    if (isMissingSeoColumnError(error)) {
+      const retry = await client
+        .from("gemstones")
+        .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+        .or(`id.eq.${safeKey},slug.eq.${safeKey},reference_code.eq.${safeKey}`)
+        .maybeSingle();
+      row = retry.data;
+      error = retry.error;
+    }
 
     if (error || !row) return null;
 
@@ -568,6 +646,10 @@ function buildDbPayloadFromInput(input: GemstoneUpsertInput, adminId: string, is
     lot_description: input.lotDescription,
     is_featured: input.isFeatured,
     display_order: input.displayOrder,
+    seo_title: input.seoTitle ?? null,
+    meta_description: input.metaDescription ?? null,
+    seo_h1: input.seoH1 ?? null,
+    social_image_path: input.socialImagePath ?? null,
     updated_by: isUuid(adminId) ? adminId : null,
   };
 
@@ -631,11 +713,21 @@ export async function createAdminGemstone(
     }
 
     const dbPayload = buildDbPayloadFromInput(input, adminId, false);
-    const { data: inserted, error: insertError } = await client
+    let { data: inserted, error: insertError } = await client
       .from("gemstones")
       .insert(dbPayload)
       .select(PUBLIC_GEMSTONE_COLUMNS)
       .single();
+
+    if (isMissingSeoColumnError(insertError)) {
+      const retry = await client
+        .from("gemstones")
+        .insert(withoutSeoColumns(dbPayload))
+        .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+        .single();
+      inserted = retry.data;
+      insertError = retry.error;
+    }
 
     if (insertError || !inserted) {
       if (insertError?.code === "23505") {
@@ -787,6 +879,10 @@ export async function createAdminGemstone(
     is_featured: input.isFeatured,
     is_published: input.publicationStatus === "published",
     display_order: input.displayOrder,
+    seo_title: input.seoTitle ?? null,
+    meta_description: input.metaDescription ?? null,
+    seo_h1: input.seoH1 ?? null,
+    social_image_path: input.socialImagePath ?? null,
     created_at: now,
     updated_at: now,
     created_by: adminId,
@@ -867,12 +963,23 @@ export async function updateAdminGemstone(
     const removedStoragePaths = [...prevStoragePaths].filter((p) => !nextStoragePaths.has(p));
 
     const dbPayload = buildDbPayloadFromInput(input, adminId, true);
-    const { data: updated, error: updateErr } = await client
+    let { data: updated, error: updateErr } = await client
       .from("gemstones")
       .update(dbPayload)
       .eq("id", existing.id)
       .select(PUBLIC_GEMSTONE_COLUMNS)
       .single();
+
+    if (isMissingSeoColumnError(updateErr)) {
+      const retry = await client
+        .from("gemstones")
+        .update(withoutSeoColumns(dbPayload))
+        .eq("id", existing.id)
+        .select(LEGACY_PUBLIC_GEMSTONE_COLUMNS)
+        .single();
+      updated = retry.data;
+      updateErr = retry.error;
+    }
 
     if (updateErr || !updated) {
       if (updateErr?.code === "23505") {
@@ -1037,6 +1144,10 @@ export async function updateAdminGemstone(
     is_featured: input.isFeatured,
     is_published: input.publicationStatus === "published",
     display_order: input.displayOrder,
+    seo_title: input.seoTitle ?? null,
+    meta_description: input.metaDescription ?? null,
+    seo_h1: input.seoH1 ?? null,
+    social_image_path: input.socialImagePath ?? null,
     created_at: existing.createdAt || now,
     updated_at: now,
     created_by: adminId,
@@ -1261,6 +1372,9 @@ export async function duplicateAdminGemstone(
       availabilityStatus: "available",
       isFeatured: false,
       lotId: existing.lotId ? `${existing.lotId}-COPY` : null,
+      seoTitle: null,
+      metaDescription: null,
+      seoH1: null,
       privateDetails: undefined,
     },
     adminId
@@ -1335,6 +1449,10 @@ export function buildGemstoneUpsertInputFromRecord(record: AdminGemstoneRecord):
     individualWeightRange: record.individualWeightRange || null,
     colorRange: record.colorRange || null,
     lotDescription: record.lotDescription || null,
+    seoTitle: record.seoTitle || null,
+    metaDescription: record.metaDescription || null,
+    seoH1: record.seoH1 || null,
+    socialImagePath: record.socialImagePath || null,
     images: (record.images || []).map((img, i) => ({
       id: img.id,
       storagePath: img.storagePath || img.src,

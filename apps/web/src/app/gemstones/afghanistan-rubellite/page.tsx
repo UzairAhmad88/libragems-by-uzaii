@@ -7,20 +7,22 @@ import {
   getPublishedGemstoneBySlug,
   getRelatedPublishedGemstones,
 } from "@/lib/gemstones/repository";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  generatePublishedGemstonePageMetadata,
+  getGemstoneBreadcrumbs,
+} from "@/lib/gemstones/seo";
 import { JsonLd, createGemstoneProductSchema, createBreadcrumbSchema } from "@/lib/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Afghanistan Cut Rubellite Tourmaline | Precision Faceted Gems | Libra Gems",
-  description:
-    "Fine precision-cut Afghanistan rubellite tourmaline featuring vivid purplish-red saturation and custom oval mixed faceting. Independent Bangkok laboratory memo available.",
-  path: "/gemstones/afghanistan-rubellite",
-});
+const SLUG = "afghanistan-rubellite";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generatePublishedGemstonePageMetadata(SLUG);
+}
 
 export default async function AfghanistanRubellitePage() {
-  const product = await getPublishedGemstoneBySlug("afghanistan-rubellite");
+  const product = await getPublishedGemstoneBySlug(SLUG);
   if (!product) notFound();
 
   const otherProducts = await getRelatedPublishedGemstones(
@@ -28,12 +30,7 @@ export default async function AfghanistanRubellitePage() {
     product.catalogCategory,
     2
   );
-
-  const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Gemstone Catalogue", href: "/gemstones" },
-    { label: "Afghanistan Cut Rubellite" },
-  ];
+  const breadcrumbs = getGemstoneBreadcrumbs(product);
 
   return (
     <>
