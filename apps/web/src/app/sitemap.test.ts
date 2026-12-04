@@ -142,4 +142,24 @@ describe("Dynamic XML Sitemap Generator", () => {
       }
     }
   });
+
+  it("includes validated deduplicated canonical image entries only for published products", async () => {
+    const entries = await sitemap();
+    const publishedGemstones = await getPublishedGemstones();
+
+    for (const gem of publishedGemstones) {
+      const entry = entries.find((e) => e.url === `https://libragems1.com/gemstones/${gem.slug}`);
+      expect(entry).toBeDefined();
+      const images = entry?.images ?? [];
+      if (gem.images.some((i) => !i.isPlaceholder && Boolean(i.src))) {
+        expect(images.length).toBeGreaterThan(0);
+      }
+      expect(images.length).toBe(new Set(images).size);
+      for (const imgUrl of images) {
+        expect(imgUrl).toMatch(/^https?:\/\//);
+        expect(imgUrl).not.toContain("/admin");
+        expect(imgUrl).not.toContain("/api");
+      }
+    }
+  });
 });

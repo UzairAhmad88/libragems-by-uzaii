@@ -4,6 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { GemstoneImage } from "@/types/gemstone";
+import { resolveGemstoneImageAlt } from "@/lib/gemstones/image-seo";
 import { cn } from "@/lib/utils";
 
 export interface ProductGalleryProps {
@@ -17,10 +18,16 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
 
   const activeImage = images[selectedIndex] || {
     src: "/images/gemstones/hero-editorial-inventory.jpg",
-    alt: productName,
+    alt: "",
     caption: "Gemstone presentation view",
     view: "overview",
   };
+  const activeAlt = resolveGemstoneImageAlt({
+    alt: activeImage.alt,
+    productName,
+    viewType: activeImage.view,
+    caption: activeImage.caption,
+  });
 
   const handleNext = React.useCallback(() => {
     setSelectedIndex((prev) => (prev + 1) % images.length);
@@ -49,7 +56,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
       <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-offwhite shadow-card">
         <Image
           src={activeImage.src}
-          alt={activeImage.alt}
+          alt={activeAlt}
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 50vw"
@@ -65,7 +72,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          aria-label={`Open magnified view of ${activeImage.alt}`}
+          aria-label={`Open magnified view of ${activeAlt}`}
           className="absolute bottom-4 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-forest-deep/90 text-champagne border border-champagne/40 shadow-md transition-all hover:bg-champagne hover:text-forest-deep focus-visible:outline-champagne"
         >
           <Maximize2 className="h-4 w-4" />
@@ -104,9 +111,14 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
               >
                 <Image
                   src={img.src}
-                  alt={img.alt}
+                  alt={resolveGemstoneImageAlt({
+                    alt: img.alt,
+                    productName,
+                    viewType: img.view,
+                    caption: img.caption,
+                  })}
                   fill
-                  sizes="120px"
+                  sizes="(max-width: 1024px) 30vw, 150px"
                   className="object-cover"
                 />
                 <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white">
@@ -152,7 +164,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           <div className="relative max-h-[85vh] max-w-[85vw] w-full aspect-[4/3]">
             <Image
               src={activeImage.src}
-              alt={activeImage.alt}
+              alt={activeAlt}
               fill
               className="object-contain"
               sizes="90vw"

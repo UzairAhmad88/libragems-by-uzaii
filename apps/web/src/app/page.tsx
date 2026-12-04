@@ -215,8 +215,8 @@ export default async function HomePage() {
             </div>
 
             <div className="mt-10 sm:mt-12 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {gemstones.map((gem, index) => (
-                <ProductCard key={gem.slug} product={gem} priority={index === 0} />
+              {gemstones.map((gem) => (
+                <ProductCard key={gem.slug} product={gem} />
               ))}
             </div>
           </div>

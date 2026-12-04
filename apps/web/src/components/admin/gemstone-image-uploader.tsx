@@ -82,10 +82,15 @@ export function GemstoneImageUploader({
       const tempId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setUploads((prev) => [...prev, { tempId, fileName: file.name, progress: 5 }]);
 
+      const defaultViewType = isLotCategory ? "overview" : "table";
       const xhr = new XMLHttpRequest();
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folderHint", folderHint);
+      if (productNameHint) {
+        formData.append("productName", productNameHint);
+      }
+      formData.append("viewType", defaultViewType);
 
       xhr.upload.onprogress = (evt) => {
         if (evt.lengthComputable) {

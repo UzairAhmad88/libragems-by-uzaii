@@ -184,8 +184,8 @@ export async function MaterialCategoryLanding({
 
             {matchingProducts.length > 0 ? (
               <div className="mt-8 grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                {matchingProducts.map((gem, idx) => (
-                  <ProductCard key={gem.slug} product={gem} priority={idx === 0} />
+                {matchingProducts.map((gem) => (
+                  <ProductCard key={gem.slug} product={gem} />
                 ))}
               </div>
             ) : (

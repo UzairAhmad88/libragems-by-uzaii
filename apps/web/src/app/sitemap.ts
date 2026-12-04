@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCanonicalUrl } from "@/lib/seo/site-url";
 import { getPublishedGemstones } from "@/lib/gemstones/repository";
+import { getSitemapProductImages } from "@/lib/gemstones/image-seo";
 import { getAllInsights } from "@/data/insights";
 
 export const dynamic = "force-dynamic";
@@ -110,17 +111,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Dynamic published gemstone lot entries with real timestamps
+  // Dynamic published gemstone lot entries with real timestamps & validated deduplicated image URLs
   const gemstoneEntries: MetadataRoute.Sitemap = publishedGemstones.map((gem) => {
     const parsedUpdated = gem.updatedAt ? new Date(gem.updatedAt) : null;
     const lastModified =
       parsedUpdated && !isNaN(parsedUpdated.getTime()) ? parsedUpdated : catalogueLotDate;
+    const images = getSitemapProductImages(gem);
 
     return {
       url: getCanonicalUrl(`/gemstones/${gem.slug}`),
       lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
+      ...(images.length > 0 ? { images } : {}),
     };
   });
 

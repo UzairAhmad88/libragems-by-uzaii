@@ -13,6 +13,11 @@ import {
   MAX_IMAGE_FILE_SIZE_BYTES,
   resolveGemstoneImageUrl,
 } from "@/lib/gemstones/constants";
+import {
+  buildSeoUploadFilename,
+  hasUnsafeUploadFilename,
+  sanitizeUploadFolderHint,
+} from "@/lib/gemstones/image-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -82,12 +87,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const rawFileName = String((fileEntry as File).name || "");
+    const rawFolderInput = formData.get("folderHint");
+    const folderStr = typeof rawFolderInput === "string" ? rawFolderInput : "";
+
+    if (hasUnsafeUploadFilename(rawFileName) || hasUnsafeUploadFilename(folderStr)) {
+      return NextResponse.json(
+        { success: false, error: "Unsafe filename or storage folder path rejected." },
+        { status: 400 }
+      );
+    }
+
+    const productNameInput = formData.get("productName");
+    const viewTypeInput = formData.get("viewType");
     const ext = getExtensionForMimeType(verifiedMime);
-    const rawFolder = String(formData.get("folderHint") || "catalog")
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, "")
-      .slice(0, 48) || "catalog";
-    const fileName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    const rawFolder = sanitizeUploadFolderHint(folderStr);
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    const fileName = buildSeoUploadFilename({
+      productName: typeof productNameInput === "string" ? productNameInput : undefined,
+      viewType: typeof viewTypeInput === "string" ? viewTypeInput : undefined,
+      originalFilename: rawFileName || "gemstone",
+      extension: ext,
+      uniqueSuffix,
+    });
     const objectKey = `products/${rawFolder}/${fileName}`;
 
     if (isSupabaseConfigured()) {

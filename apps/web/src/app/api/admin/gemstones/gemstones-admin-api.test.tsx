@@ -63,7 +63,13 @@ const WEBP_BYTES = new Uint8Array([
 
 const createdUploadPaths: string[] = [];
 
-function makeUploadRequest(fileBytes: Uint8Array, fileName: string, mimeType: string, folderHint = "test") {
+function makeUploadRequest(
+  fileBytes: Uint8Array,
+  fileName: string,
+  mimeType: string,
+  folderHint = "test",
+  extras?: { productName?: string; viewType?: string }
+) {
   const formData = new FormData();
   const file = new File([fileBytes], fileName, { type: mimeType });
   if (typeof file.arrayBuffer !== "function") {
@@ -74,6 +80,8 @@ function makeUploadRequest(fileBytes: Uint8Array, fileName: string, mimeType: st
   }
   formData.append("file", file);
   formData.append("folderHint", folderHint);
+  if (extras?.productName) formData.append("productName", extras.productName);
+  if (extras?.viewType) formData.append("viewType", extras.viewType);
   return {
     formData: async () => formData,
   } as unknown as NextRequest;
@@ -202,6 +210,42 @@ describe("LibraGems Product Management System (Final Specification E2E & Securit
       const spoofedBytes = new TextEncoder().encode("<svg onload=alert(1)></svg>");
       const badRes = await handleUploadImage(makeUploadRequest(spoofedBytes, "malicious.jpg", "image/jpeg"));
       expect(badRes.status).toBe(400);
+
+      // Unsafe filename / folder traversal rejected with 400
+      const traversalRes = await handleUploadImage(
+        makeUploadRequest(JPEG_BYTES, "../../etc/passwd.jpg", "image/jpeg")
+      );
+      expect(traversalRes.status).toBe(400);
+
+      const unsafeFolderRes = await handleUploadImage(
+        makeUploadRequest(JPEG_BYTES, "clean.jpg", "image/jpeg", "../bad-folder")
+      );
+      expect(unsafeFolderRes.status).toBe(400);
+
+      // Descriptive lowercase kebab-case SEO filename generation with product context & unique collision prevention
+      const seoRes1 = await handleUploadImage(
+        makeUploadRequest(WEBP_BYTES, "IMG_4421 FINAL.PNG", "image/png", "faceted-stones", {
+          productName: "Afghanistan Rubellite Faceted",
+          viewType: "front",
+        })
+      );
+      expect(seoRes1.status).toBe(200);
+      const seoData1 = await seoRes1.json();
+      expect(seoData1.storagePath).toMatch(
+        /^\/uploads\/gemstones\/afghanistan-rubellite-faceted-front-[a-z0-9-]+\.webp$/
+      );
+      createdUploadPaths.push(seoData1.storagePath);
+
+      const seoRes2 = await handleUploadImage(
+        makeUploadRequest(WEBP_BYTES, "IMG_4421 FINAL.PNG", "image/png", "faceted-stones", {
+          productName: "Afghanistan Rubellite Faceted",
+          viewType: "front",
+        })
+      );
+      expect(seoRes2.status).toBe(200);
+      const seoData2 = await seoRes2.json();
+      expect(seoData2.storagePath).not.toBe(seoData1.storagePath);
+      createdUploadPaths.push(seoData2.storagePath);
 
       const delImgRes = await handleDeleteImage(
         new NextRequest("http://localhost:3000/api/admin/gemstones/upload", {

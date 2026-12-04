@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { GemstoneProduct } from "@/types/gemstone";
 import { Badge } from "@/components/ui/badge";
 import { CURRENCY_OPTIONS, isProductAvailable } from "@/lib/gemstones/constants";
+import { resolveGemstoneImageAlt } from "@/lib/gemstones/image-seo";
 
 export interface ProductCardProps {
   product: GemstoneProduct;
@@ -34,8 +35,16 @@ export function formatProductPrice(product: GemstoneProduct): string {
 export function ProductCard({ product, priority = false }: ProductCardProps) {
   const primaryImage = product.images[0] || {
     src: "/images/gemstones/hero-editorial-inventory.jpg",
-    alt: product.name,
+    alt: "",
+    caption: "",
+    view: "overview",
   };
+  const primaryAlt = resolveGemstoneImageAlt({
+    alt: primaryImage.alt,
+    productName: product.name,
+    viewType: primaryImage.view,
+    caption: primaryImage.caption,
+  });
 
   const treatmentBadgeVariant =
     product.treatment.cibjoCode === "N"
@@ -53,7 +62,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-offwhite border border-border/50">
         <Image
           src={primaryImage.src}
-          alt={primaryImage.alt}
+          alt={primaryAlt}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           priority={priority}
